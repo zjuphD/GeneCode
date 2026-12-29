@@ -47,7 +47,20 @@ GeneCode 由 [@zjuphD](https://github.com/zjuphD) 维护，也内置于 [BioSeek
 
 GeneCode brings a sequence editor into your conversation. Open a panel, attach an explicit selection to the draft, review edits and save a copy. The native panel depends on your host. Use a local agent with permission to run commands on your machine.
 
-[Download the WorkBuddy demo (36 seconds, 1080p)](https://github.com/zjuphD/GeneCode/releases/download/mcp-v0.2.8/GeneCode-WorkBuddy-720.mp4) · [View the annotated map](assets/demo/GeneCode-WorkBuddy-720-map.png). The demo uses a fictional document. The conversation, calculation and primer annotations are illustrative.
+### WorkBuddy demo
+
+[Download the English video (36 seconds, 1080p)](https://github.com/zjuphD/GeneCode/releases/download/mcp-v0.2.8/GeneCode-WorkBuddy-720-EN.mp4) · [View the annotated map](assets/demo/GeneCode-WorkBuddy-720-EN-map.png) · [Jump to the installation prompt](#installation-prompt)
+
+<a href="https://github.com/zjuphD/GeneCode/releases/download/mcp-v0.2.8/GeneCode-WorkBuddy-720-EN.mp4">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="assets/demo/GeneCode-WorkBuddy-720-EN-cover.png">
+    <img src="assets/demo/GeneCode-WorkBuddy-720-EN.gif" width="928" alt="GeneCode opens in WorkBuddy’s right panel. A selection appears in the chat draft, and the circular map highlights position 720 and both primers.">
+  </picture>
+</a>
+
+This animation illustrates point mutation primer design using a fictional document, Demo-01. The conversation, calculations and primer annotations are simulated.
+
+### Installation prompt
 
 ```text
 Install GeneCode for the current desktop client. Get the single *-install.zip and SHA256SUMS from https://github.com/zjuphD/GeneCode/releases/latest, verify the ZIP and read INSTALL.md.
