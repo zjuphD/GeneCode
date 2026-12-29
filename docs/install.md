@@ -8,7 +8,7 @@
 请在本机给当前桌面客户端安装 GeneCode MCP 0.2.6。先确认操作系统和客户端。
 从 https://github.com/zjuphD/GeneCode/releases/tag/mcp-v0.2.6 下载 GeneCode-MCP-0.2.6-install.zip 和 SHA256SUMS。
 核对 ZIP 的 SHA-256，解压阅读 INSTALL.md，先预览、备份再安装。仅配置当前客户端，不用管理员权限，不上传项目数据。
-Windows 用原生 Python，WorkBuddy 只支持 macOS，注册登录服务前先问我。
+Windows 用原生 Python。安装 Windows 版 WorkBuddy 时，改用同一发布页的 GeneCode-MCP-0.2.6-WorkBuddy-Windows.zip，对照 GitHub 附件摘要校验后按包内 README.md 操作。macOS 注册登录服务前先问我。
 报告自检结果和备份位置。重启后用示例检查右栏、引用选区进入草稿和另存为，不自动发送。
 ~~~
 
@@ -55,7 +55,7 @@ Codex Desktop 和 DeepSeek Harness 可以直接在 Windows 上安装。
 
 **Windows 实机验证通过。** 维护者已在 Codex Desktop 和 DeepSeek Harness Desktop 上逐项确认右栏打开、点击「引用选区」进入当前对话草稿，以及文件保存。安装器自检只验证 MCP 连接和编辑器资源。客户端版本不同，界面表现可能有差异。
 
-使用原生 PowerShell 和 Windows Python 3.11 或以上版本，推荐 3.12。不要通过 WSL 修改 Windows 客户端配置。WorkBuddy 的自动安装目前仅支持 macOS。
+使用原生 PowerShell 和 Windows Python 3.11 或以上版本，推荐 3.12。不要通过 WSL 修改 Windows 客户端配置。Windows 版 WorkBuddy 请使用[独立补充包和启动脚本](https://github.com/zjuphD/GeneCode/blob/main/docs/windows-desktop.zh-CN.md)。本节命令适用于 Codex 和 DeepSeek Harness。
 
 下列命令会新建临时目录、下载并校验安装包，然后预览安装路径。若使用其他 Python 版本，请将 `py -3.12` 替换为对应的启动命令。DeepSeek Harness 用户将两处 `codex` 改为 `deepseek`。
 
@@ -88,4 +88,4 @@ if ($LASTEXITCODE -ne 0) { throw 'Installation failed' }
 
 安装器会在临时目录中检查 MCP 握手和编辑器资源。安装成功后重启目标客户端，确认信任，在新对话中打开 GeneCode。用非敏感测试文件验证右侧面板、选区引用、草稿和另存为。只有用户实际看见草稿标签或附件，才算完成界面验证。遇到同名服务或工作目录冲突，先保留原配置，勿强制覆盖。
 
-撤销前退出客户端。若安装后没有别的改动，按安装日志显示的备份目录内 restore.json 将对应编号的文件复制回原路径。值为 null 表示原先不存在，只移除本次新增的条目。有后续改动时请逐项合并。WorkBuddy 还需停止并移除自己的 local.genecode.workbuddy 登录服务。保留项目与私有状态文件。
+撤销前退出客户端。若安装后没有别的改动，按安装日志显示的备份目录内 restore.json 将对应编号的文件复制回原路径。值为 null 表示原先不存在，只移除本次新增的条目。有后续改动时请逐项合并。macOS 的 WorkBuddy 还需停止并移除自己的 local.genecode.workbuddy 登录服务。保留项目与私有状态文件。

@@ -84,3 +84,41 @@ jobs:
             python -m pip install pytest dist/*.whl
           fi
           python -I -m pytest -q tests/test_panels.py
+      - name: Exercise the separate WorkBuddy Windows supplement with the published 0.2.6 wheel
+        if: runner.os == 'Windows' && github.event_name != 'release'
+        shell: bash
+        run: |
+          set -euo pipefail
+          kit=GeneCode-MCP-0.2.6-install.zip
+          curl --retry 5 --retry-all-errors -fsSL "https://github.com/zjuphD/GeneCode/releases/download/mcp-v0.2.6/$kit" -o "$kit"
+          python -I scripts/package_workbuddy_windows.py "$kit"
+          python -I scripts/check_workbuddy_windows.py dist/GeneCode-MCP-0.2.6-WorkBuddy-Windows.zip
+      - name: Stage the verified add-on for this release only
+        if: runner.os == 'Windows' && github.event_name == 'push' && github.repository == 'zjuphD/GeneCode' && github.event.before == '34902f856b5c0da5d3cc618b7247e42822c5d72f'
+        uses: actions/upload-artifact@v4
+        with:
+          name: workbuddy-026
+          path: dist/GeneCode-MCP-0.2.6-WorkBuddy-Windows.zip
+          if-no-files-found: error
+          retention-days: 1
+  publish-workbuddy-026:
+    if: github.event_name == 'push' && github.repository == 'zjuphD/GeneCode' && github.ref == 'refs/heads/main' && github.event.before == '34902f856b5c0da5d3cc618b7247e42822c5d72f'
+    needs: [test, install]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: workbuddy-026
+      - name: Append only the locally verified Windows ZIP to the existing release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          file=GeneCode-MCP-0.2.6-WorkBuddy-Windows.zip
+          echo "269b49308441d03dad698f6f120a4665e2fde31904ee0d2ae3f791bbfdd52e09  $file" | sha256sum --check
+          test "$(gh api repos/zjuphD/GeneCode/commits/mcp-v0.2.6 --jq .sha)" = '34902f856b5c0da5d3cc618b7247e42822c5d72f'
+          gh release upload mcp-v0.2.6 "$file" --repo zjuphD/GeneCode

@@ -1,0 +1,161 @@
+"""Exercise the public WorkBuddy add-on with an isolated Windows profile and real .cmd."""
+from contextlib import closing, contextmanager
+import hashlib
+import http.client
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import time
+from urllib.parse import urlsplit
+import uuid
+import zipfile
+
+import win32api
+import win32con
+import win32event
+import win32job
+import win32process
+
+CMD = "Start-WorkBuddy-GeneCode.cmd"
+
+
+@contextmanager
+def test_service(launcher, env):
+    # Keep only this test's launcher and all its descendants in a disposable job.
+    with closing(win32job.CreateJobObject(None, "gc-wb-" + uuid.uuid4().hex)) as job:
+        flags = win32job.JobObjectExtendedLimitInformation
+        info = win32job.QueryInformationJobObject(job, flags)
+        info["BasicLimitInformation"]["LimitFlags"] |= win32job.JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+        win32job.SetInformationJobObject(job, flags, info)
+        process, thread, _, _ = win32process.CreateProcess(
+            os.environ["COMSPEC"], f"cmd.exe /d /c {CMD}", None, None, False,
+            win32con.CREATE_SUSPENDED | subprocess.CREATE_NO_WINDOW | win32con.CREATE_UNICODE_ENVIRONMENT,
+            env, str(launcher), win32process.STARTUPINFO())
+        with closing(process), closing(thread):
+            try:
+                win32job.AssignProcessToJobObject(job, process)
+            except Exception:
+                win32api.TerminateProcess(process, 1)
+                raise
+            win32process.ResumeThread(thread)
+            assert win32event.WaitForSingleObject(process, 45000) == 0
+            assert win32process.GetExitCodeProcess(process) == 0, "The .cmd launcher failed"
+        try:
+            yield
+        finally:
+            # Termination is asynchronous. Wait for the server to release its SQLite handles.
+            win32job.TerminateJobObject(job, 0)
+            info_class = win32job.JobObjectBasicAccountingInformation
+            for _ in range(200):
+                if win32job.QueryInformationJobObject(job, info_class)["ActiveProcesses"] == 0:
+                    break
+                time.sleep(0.05)
+            else:
+                raise TimeoutError("The test service did not stop.")
+
+
+def check(archive):
+    with tempfile.TemporaryDirectory(prefix="gc-wb-") as folder:
+        tmp = Path(folder)
+        home = tmp / "新用户 (QA)!"
+        wb = home / "custom WorkBuddy"
+        wb.mkdir(parents=True)
+        project = home / "shared project"
+        env = {k: v for k, v in os.environ.items()
+               if not k.startswith("GENECODE_") and k not in
+               {"CODEX_HOME", "DSH_HOME", "VIRTUAL_ENV", "PYTHONPATH", "GH_TOKEN", "GITHUB_TOKEN"}}
+        env.update(HOME=str(home), USERPROFILE=str(home), WORKBUDDY_HOME=str(wb), GENECODE_NO_PAUSE="1")
+        with zipfile.ZipFile(archive) as z:
+            names = {CMD, "workbuddy_http.py", "install_workbuddy.py", "README.md", "SHA256SUMS",
+                     "_runtime.py", "genecode_mcp-0.2.6-py3-none-any.whl"}
+            assert len(z.namelist()) == len(names)
+            assert set(z.namelist()) == {f"{archive.stem}/{name}" for name in names}
+            z.extractall(tmp)
+        kit = tmp / archive.stem
+        sums = (kit / "SHA256SUMS").read_text(encoding="ascii").splitlines()
+        for name in names - {"SHA256SUMS"}:
+            assert f"{hashlib.sha256((kit / name).read_bytes()).hexdigest()}  {name}" in sums
+
+        def setup(*args):
+            subprocess.run([sys.executable, "-I", "-X", "utf8", "install_workbuddy.py",
+                            "--project", project, *args], check=True, env=env, cwd=kit, timeout=300)
+
+        config = wb / "mcp.json"
+        existing = {"mcpServers": {"other": {"command": "keep"}}}
+        config.write_text(json.dumps(existing), encoding="utf-8")
+        base = home / ".local/share/genecode"
+        state = base / "paired"
+        setup()
+        assert not base.exists() and not project.exists() and json.loads(config.read_text()) == existing
+        setup("--install")
+        backup, = state.glob("config-backup-*")
+        saved = json.loads((backup / "restore.json").read_text(encoding="utf-8"))[str(config)]
+        assert json.loads((backup / saved).read_text(encoding="utf-8")) == existing
+        before = config.read_bytes()
+        setup("--install")
+        assert config.read_bytes() == before and len(list(state.glob("config-backup-*"))) == 1
+        assert not any((home / name).exists() for name in (".codex", ".dsh", ".workbuddy"))
+        current = json.loads(before)
+        entry = current["mcpServers"].pop("genecode")
+        assert current == existing and entry["genecodeManaged"] is True
+        url = urlsplit(entry["url"])
+        assert url.hostname == "127.0.0.1" and url.path == "/mcp" and url.port >= 1024
+        token = (state / "workbuddy-mcp.token").read_text(encoding="ascii").strip()
+        assert entry["headers"]["Authorization"] == "Bearer " + token
+        launcher = base / "workbuddy-windows-0.2.6"
+        assert (launcher / CMD).read_bytes() == (kit / CMD).read_bytes()
+        assert all(token.encode() not in path.read_bytes() for path in launcher.iterdir())
+
+        def rpc(method, params, auth=True):
+            with closing(http.client.HTTPConnection("127.0.0.1", url.port, timeout=8)) as conn:
+                conn.request("POST", "/mcp", json.dumps({"jsonrpc": "2.0", "id": 1,
+                             "method": method, "params": params}), headers={
+                                 "Content-Type": "application/json", "Accept": "application/json, text/event-stream",
+                                 **(entry["headers"] if auth else {})})
+                resp = conn.getresponse()
+                if not auth:
+                    return resp.status
+                assert resp.status == 200
+                return json.loads(resp.read())["result"]
+
+        def tool(name, **kwargs):
+            return rpc("tools/call", {"name": name, "arguments": kwargs})["structuredContent"]
+
+        def refuse():
+            result = subprocess.run([os.environ["COMSPEC"], "/d", "/c", CMD],
+                                    cwd=launcher, env=env, timeout=30, capture_output=True)
+            assert result.returncode and token.encode() not in result.stdout + result.stderr
+            return result.stdout + result.stderr
+
+        invalid = json.loads(before)
+        item = invalid["mcpServers"]["genecode"]
+        item["url"] = "https://example.invalid/mcp"
+        config.write_text(json.dumps(invalid), encoding="utf-8")
+        assert b"loopback" in refuse()
+        item["url"] = entry["url"]
+        item["headers"]["Authorization"] = "Bearer invalid"
+        config.write_text(json.dumps(invalid), encoding="utf-8")
+        assert b"do not match" in refuse()
+        config.write_bytes(before)
+        with test_service(launcher, env):
+            assert rpc("tools/list", {}, False) == 401
+            tools = rpc("tools/list", {})["tools"]
+            assert len(tools) == 20
+            meta = next(t["_meta"] for t in tools if t["name"] == "genecode_open")
+            assert meta["workbuddy"]["ui"]["launchSurface"] == "panel"
+            html = rpc("resources/read", {"uri": meta["ui"]["resourceUri"]})["contents"][0]["text"]
+            assert "__GENECODE_MCP_APP__=true" in html
+            assert b"No new process started" in refuse()
+            doc = tool("genecode_open", sequence="N" * 120)
+            ref = tool("app_pin_selection", doc_id=doc["docId"], base_hash=doc["baseHash"],
+                       selection={"start": 35, "end": 49})["reference"]
+            assert ref["length"] == 14 and not ref["stale"]
+            assert tool("genecode_read_state", reference_id=ref["referenceId"])["reference"] == ref
+        print("PASS Windows supplement: ZIP, preview, install twice, backups, .cmd, loopback auth, UI and 14 bp.")
+
+
+if __name__ == "__main__":
+    check(Path(sys.argv[1]).resolve())

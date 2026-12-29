@@ -2,7 +2,7 @@
 
 **左边和 Agent 对话，右边查看、引用和编辑序列。** 选中一段，点「引用选区」，引用就会出现在支持该功能的客户端草稿里。你可以继续提问，核对修改预览，再决定是否保存。
 
-[下载安装包](https://github.com/zjuphD/GeneCode/releases/download/mcp-v0.2.6/GeneCode-MCP-0.2.6-install.zip) · [安装与撤销](docs/install.md) · [客户端说明](docs/interop.zh-CN.md) · [English](#install-with-your-agent) · [BioSeeki](https://github.com/zjuphD/BioSeeki)
+[下载安装包](https://github.com/zjuphD/GeneCode/releases/download/mcp-v0.2.6/GeneCode-MCP-0.2.6-install.zip) · [安装与撤销](docs/install.md) · [WorkBuddy Windows 补充包与三端实测](docs/windows-desktop.zh-CN.md) · [客户端说明](docs/interop.zh-CN.md) · [English](#install-with-your-agent) · [BioSeeki](https://github.com/zjuphD/BioSeeki)
 
 ## 复制给本机 Agent 安装
 
@@ -12,7 +12,7 @@
 请在本机给当前桌面客户端安装 GeneCode MCP 0.2.6。先确认操作系统和客户端。
 从 https://github.com/zjuphD/GeneCode/releases/tag/mcp-v0.2.6 下载 GeneCode-MCP-0.2.6-install.zip 和 SHA256SUMS。
 核对 ZIP 的 SHA-256，解压阅读 INSTALL.md，先预览、备份再安装。仅配置当前客户端，不用管理员权限，不上传项目数据。
-Windows 用原生 Python，WorkBuddy 只支持 macOS，注册登录服务前先问我。
+Windows 用原生 Python。安装 Windows 版 WorkBuddy 时，改用同一发布页的 GeneCode-MCP-0.2.6-WorkBuddy-Windows.zip，对照 GitHub 附件摘要校验后按包内 README.md 操作。macOS 注册登录服务前先问我。
 报告自检结果和备份位置。重启后用示例检查右栏、引用选区进入草稿和另存为，不自动发送。
 ```
 
@@ -20,7 +20,7 @@ Windows 用原生 Python，WorkBuddy 只支持 macOS，注册登录服务前先�
 | --- | --- | --- |
 | Codex Desktop | Windows、macOS、Linux | 说「在右栏打开 GeneCode」。需要支持原生 MCP Apps 的客户端。点击引用后核对左侧附件，浏览器模式只能固定引用。 |
 | DeepSeek Harness Desktop | Windows、macOS、Linux | 点会话顶部或右栏的 **GeneCode**，点击引用后核对草稿标签。仅使用 DeepSeek 模型或网页聊天无法加载桌面插件。 |
-| WorkBuddy Desktop | 仅 macOS | 确认连接器后说「在右栏打开 GeneCode」，点击引用后核对草稿标签。安装会注册本机登录服务。 |
+| WorkBuddy Desktop | macOS 原版安装包、[Windows 补充包](docs/windows-desktop.zh-CN.md) | Windows 运行启动脚本，macOS 使用登录服务。信任连接器后说「在右栏打开 GeneCode」，点击引用后核对草稿标签。 |
 
 **Windows 实机验证通过。** 维护者已在 Codex Desktop 和 DeepSeek Harness Desktop 上逐项确认右栏打开、点击「引用选区」进入当前对话草稿，以及文件保存。安装器自检只验证 MCP 连接和编辑器资源。客户端版本不同，界面表现可能有差异。
 
@@ -39,15 +39,19 @@ Install GeneCode MCP 0.2.6 for this desktop client only. Identify the OS and cli
 Download GeneCode-MCP-0.2.6-install.zip and SHA256SUMS from
 https://github.com/zjuphD/GeneCode/releases/tag/mcp-v0.2.6
 Verify the ZIP checksum, extract it, read INSTALL.md and preview the changes before installing.
-Back up existing settings. No sudo or project uploads. Use native Python on Windows. WorkBuddy requires macOS and my consent for a login service.
+Back up existing settings. No sudo or project uploads. Use native Python on Windows. For Windows WorkBuddy use GeneCode-MCP-0.2.6-WorkBuddy-Windows.zip from that release instead. Check GitHub's asset digest and follow its README.md. Ask before registering a macOS login service.
 Report the backup and self-test. After restart, check the panel and draft reference with a demo. Do not send a message.
 ```
 
-In the extracted directory, run `python3 -I install.py --client codex` to preview and append `--install` to apply. Substitute `deepseek` for DeepSeek Harness or `workbuddy` for WorkBuddy Desktop. Python 3.11+ or uv is required. Codex and DeepSeek Harness use one installer on Windows, macOS and Linux. On Windows, run `py -3.12 -I install.py --client codex` in PowerShell and add `--install` after checking the preview. WorkBuddy requires macOS. The maintainer verified the right panel, one-click draft references and file saving in both Codex Desktop and DeepSeek Harness Desktop on Windows. CI checks installation and panel APIs separately. You do not need Node.js. The installer keeps a private runtime, configures one client, and adds no automatic prompt hooks for new Codex or Harness installs.
+In the extracted directory, run `python3 -I install.py --client codex` to preview and append `--install` to apply. Substitute `deepseek` for DeepSeek Harness or `workbuddy` for WorkBuddy Desktop. Python 3.11+ or uv is required. Codex and DeepSeek Harness use one installer on Windows, macOS and Linux. On Windows, run `py -3.12 -I install.py --client codex` in PowerShell and add `--install` after checking the preview. For Windows WorkBuddy, use the [separate supplement](docs/windows-desktop.zh-CN.md). The maintainer verified the right panel, one-click draft references and file saving in both Codex Desktop and DeepSeek Harness Desktop on Windows. CI checks installation and panel APIs separately. You do not need Node.js. The installer keeps a private runtime, configures one client, and adds no automatic prompt hooks for new Codex or Harness installs.
 
 ## Advanced setup from source
 
 The commands below are for maintainers and manual configuration. Skip them if you used the install ZIP. The combined pairing command also enables selection hooks.
+
+### WorkBuddy Desktop on Windows
+
+Download the [Windows supplement](https://github.com/zjuphD/GeneCode/releases/download/mcp-v0.2.6/GeneCode-MCP-0.2.6-WorkBuddy-Windows.zip) and verify its SHA-256 against the release asset digest. From the extracted folder, preview with `py -3.12 -I -X utf8 install_workbuddy.py`, then append `--install` to apply. Run `Start-WorkBuddy-GeneCode.cmd`, restart WorkBuddy and review the local `genecode` connector before trusting it. After signing in to Windows again, use the installed copy under `%USERPROFILE%\.local\share\genecode\workbuddy-windows-0.2.6`. The launcher adds no login item. [Windows desktop test results](docs/windows-desktop.zh-CN.md)
 
 ### WorkBuddy Desktop on macOS
 

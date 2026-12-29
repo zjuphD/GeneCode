@@ -20,6 +20,8 @@ uv pip install -e ".[dev]"
 
 ## WorkBuddy
 
+Windows 使用[单独的补充包和启动脚本](windows-desktop.zh-CN.md)。首次安装后，先运行启动脚本，再重启 WorkBuddy 并检查自定义连接器。启动器只监听带认证的本机回环地址。登录 Windows 后需要手动重启服务。
+
 在 macOS 上安装同一个 Python 包后，单独运行下面的命令。若已配对其它客户端，请使用它们的项目目录和私有数据目录。只接入 WorkBuddy 时可跳过前面的 Codex 和 Harness 配对命令。
 
 ```sh
@@ -31,7 +33,7 @@ uv pip install -e ".[dev]"
 - 在 **专家·技能·连接器 → 连接器 → 自定义连接器** 查看 `genecode`，按宿主提示检查并信任自己的连接。管理页可显示 20 项工具，其中 13 项标记为应用专用。请只配合会遵守应用可见性约束的宿主使用。
 - 在新任务中说「在右栏打开 GeneCode」。如果没有出现，明确说「调用 genecode_open 打开 GeneCode」。可点击历史对话中的 `genecode_open` 卡片重新打开右栏。工具通过 `_meta.workbuddy.ui.launchSurface` 请求 `panel`，不依赖默认浏览器。
 - 右栏选中一段后点击 **引用选区**，左侧输入框会出现带长度和范围的标签。标签的首行显示从 1 开始的区间，同时携带用于 MCP 读取的引用编号、版本和坐标。点击不会发送消息。发送后，模型可按编号读取所选内容。移除草稿标签和清除共享引用是两个独立操作。
-- 本机实测 WorkBuddy 5.13.2 的 stdio 探测能成功，但会话获取工具时报服务不可用。推荐上述本机 HTTP 方式。在其它平台可用 `genecode_mcp.pair --workbuddy-only --workbuddy-port 58480` 配合下方示例手动启动。端口号须保持一致。其它平台的桌面界面未验证。
+- 本机实测 WorkBuddy 5.13.2 的 stdio 探测能成功，但会话获取工具时报服务不可用。推荐上述本机 HTTP 方式。在其它平台可用 `genecode_mcp.pair --workbuddy-only --workbuddy-port 58480` 配合下方示例手动启动。端口号须保持一致。[Windows 5.13.1 的右栏、草稿和发送后回读记录](windows-desktop.zh-CN.md)可供对照。
 
 ```sh
 project="$HOME/Projects/GeneCode"
