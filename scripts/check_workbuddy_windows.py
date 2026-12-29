@@ -33,10 +33,15 @@ def test_service(launcher, env, setup=None):
         info = win32job.QueryInformationJobObject(job, flags)
         info["BasicLimitInformation"]["LimitFlags"] |= win32job.JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
         win32job.SetInformationJobObject(job, flags, info)
-        executable = sys.executable if setup else os.environ["COMSPEC"]
-        cmdline = subprocess.list2cmdline(setup) if setup else f"cmd.exe /d /c {CMD}"
+        # Capture errors even under CREATE_NO_WINDOW. The wrapper remains in the
+        # same disposable job, so all descendants are cleaned up on a failure.
+        log = Path(env["USERPROFILE"]) / "test-process.log"
+        wrapper = ("import subprocess,sys; f=open(sys.argv[1], 'wb'); "
+                   "sys.exit(subprocess.call(sys.argv[2:],stdout=f,stderr=subprocess.STDOUT))")
+        command = setup or [os.environ["COMSPEC"], "/d", "/c", CMD]
+        cmdline = subprocess.list2cmdline([sys.executable, "-I", "-c", wrapper, str(log), *command])
         process, thread, _, _ = win32process.CreateProcess(
-            executable, cmdline, None, None, False,
+            sys.executable, cmdline, None, None, False,
             win32con.CREATE_SUSPENDED | subprocess.CREATE_NO_WINDOW | win32con.CREATE_UNICODE_ENVIRONMENT,
             env, str(launcher), win32process.STARTUPINFO())
         with closing(process), closing(thread):
@@ -47,7 +52,14 @@ def test_service(launcher, env, setup=None):
                 raise
             win32process.ResumeThread(thread)
             assert win32event.WaitForSingleObject(process, 300000 if setup else 45000) == 0
-            assert win32process.GetExitCodeProcess(process) == 0, "Unable to start WorkBuddy service"
+            code = win32process.GetExitCodeProcess(process)
+            if code:
+                text = log.read_text(encoding="utf-8", errors="replace") if log.exists() else ""
+                print("WorkBuddy child exited", code, flush=True)
+                for line in text.splitlines()[-30:]:
+                    if "Bearer " not in line and "://" not in line:
+                        print(line, flush=True)
+                raise RuntimeError("Unable to start WorkBuddy service")
         try:
             yield
         finally:
@@ -104,6 +116,11 @@ def check(archive):
                {"CODEX_HOME", "DSH_HOME", "VIRTUAL_ENV", "PYTHONPATH", "GH_TOKEN", "GITHUB_TOKEN"}}
         env.update(HOME=str(home), USERPROFILE=str(home), APPDATA=str(roaming),
                    WORKBUDDY_HOME=str(wb), WORKBUDDY_SESSION_ID="install-test", GENECODE_NO_PAUSE="1")
+        # Check the folder Windows reports before writing any client settings.
+        probe = [sys.executable, "-I", "-X", "utf8", "-c",
+                 "from genecode_mcp.windows_startup import startup_path; print(startup_path().resolve())"]
+        detected = subprocess.check_output(probe, env=env, encoding="utf-8").strip()
+        assert Path(detected) == link.resolve(), (detected, link.resolve())
         root = archive.stem.removesuffix("-install")
         version = root.removeprefix("GeneCode-MCP-")
         with zipfile.ZipFile(archive) as z:
