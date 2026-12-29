@@ -8,6 +8,7 @@
  * user can confirm the sandbox edit before exporting.
  */
 
+import { tr } from "../i18n/messages";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowLeft, ArrowRight, X } from "lucide-react";
@@ -141,33 +142,33 @@ export function SandboxDiffDialog({ original, copy, onClose }: SandboxDiffProps)
         className="sandbox-diff"
         role="dialog"
         aria-modal="true"
-        aria-label="沙盒差异比较"
+        aria-label={tr("沙盒差异比较")}
         tabIndex={-1}
         onMouseDown={(event) => event.stopPropagation()}
       >
         <header className="sandbox-diff__header">
           <div className="sandbox-diff__title">
-            <strong>沙盒改动确认</strong>
+            <strong>{tr("沙盒改动确认")}</strong>
             <span className="sandbox-diff__subtitle">
-              {original.name} → {copy.name} · 原文件未改动
+              {original.name} → {copy.name} {tr("· 原文件未改动")}
             </span>
           </div>
           <button
             type="button"
             className="sandbox-diff__close"
             onClick={onClose}
-            aria-label="关闭差异比较"
+            aria-label={tr("关闭差异比较")}
             title="Close"
           >
             <X aria-hidden="true" />
           </button>
         </header>
 
-        <div className="sandbox-diff__stats" aria-label="差异统计">
+        <div className="sandbox-diff__stats" aria-label={tr("差异统计")}>
           <span className="sandbox-diff__stat sandbox-diff__stat--before">
             {diff.beforeLength.toLocaleString()} bp → {diff.afterLength.toLocaleString()} bp
           </span>
-          <span className="sandbox-diff__stat">{diff.changedRegions} 处改动</span>
+          <span className="sandbox-diff__stat">{diff.changedRegions} {tr("处改动")}</span>
           {diff.insertedBp > 0 && (
             <span className="sandbox-diff__stat sandbox-diff__stat--insert">+{diff.insertedBp} bp</span>
           )}
@@ -179,8 +180,8 @@ export function SandboxDiffDialog({ original, copy, onClose }: SandboxDiffProps)
               type="button"
               onClick={() => goToRegion(-1)}
               disabled={regionCount === 0}
-              aria-label="上一个变更区域"
-              title="Previous change"
+              aria-label={tr("上一个变更区域")}
+              title={tr("上一个变更区域")}
             >
               <ArrowLeft aria-hidden="true" />
             </button>
@@ -189,8 +190,8 @@ export function SandboxDiffDialog({ original, copy, onClose }: SandboxDiffProps)
               type="button"
               onClick={() => goToRegion(1)}
               disabled={regionCount === 0}
-              aria-label="下一个变更区域"
-              title="Next change"
+              aria-label={tr("下一个变更区域")}
+              title={tr("下一个变更区域")}
             >
               <ArrowRight aria-hidden="true" />
             </button>
@@ -200,12 +201,12 @@ export function SandboxDiffDialog({ original, copy, onClose }: SandboxDiffProps)
         <div className="sandbox-diff__columns">
           <div className="sandbox-diff__column">
             <div className="sandbox-diff__column-label sandbox-diff__column-label--original">
-              原序列 <span>{original.name}</span>
+              {tr("原序列")} <span>{original.name}</span>
             </div>
           </div>
           <div className="sandbox-diff__column">
             <div className="sandbox-diff__column-label sandbox-diff__column-label--copy">
-              副本 <span>{copy.name}</span>
+              {tr("副本")} <span>{copy.name}</span>
             </div>
           </div>
         </div>
@@ -251,10 +252,10 @@ export function SandboxDiffDialog({ original, copy, onClose }: SandboxDiffProps)
 
         <footer className="sandbox-diff__footer">
           <p>
-            红色为删除/替换前的片段，绿色为插入/替换后的片段。确认无误后可导出该副本。
+            {tr("红色为删除/替换前的片段，绿色为插入/替换后的片段。确认无误后可导出该副本。")}
           </p>
           <button type="button" className="sandbox-diff__done" onClick={onClose}>
-            知道了
+            {tr("知道了")}
           </button>
         </footer>
       </div>

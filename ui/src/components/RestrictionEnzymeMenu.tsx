@@ -1,3 +1,4 @@
+import { tr } from "../i18n/messages";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { Check, ChevronRight, Settings2, Scissors } from "lucide-react";
@@ -25,17 +26,17 @@ interface RestrictionEnzymeMenuProps {
 }
 
 const modeOptions: EnzymeModeOption[] = [
-  { value: "all", label: "全部酶", detail: "显示所有可用位点" },
-  { value: "cloning", label: "常用克隆酶", detail: "常用克隆酶" },
-  { value: "golden-gate", label: "Golden Gate 酶", detail: "常见 Type IIS 组装酶" },
-  { value: "type2s", label: "Type IIS 酶", detail: "所有 Type IIS 识别酶" },
-  { value: "single", label: "单切酶", detail: "在此序列中恰好切一次" },
-  { value: "single-double", label: "单切 + 双切酶", detail: "在此序列中切一至两次" },
-  { value: "double", label: "双切酶", detail: "在此序列中恰好切两次" },
-  { value: "hidden", label: "隐藏所有位点", detail: "保持酶切位点图层隐藏" },
+  { value: "all", get label() { return tr("全部酶"); }, get detail() { return tr("显示所有可用位点"); } },
+  { value: "cloning", get label() { return tr("常用克隆酶"); }, get detail() { return tr("常用克隆酶"); } },
+  { value: "golden-gate", get label() { return tr("Golden Gate 酶"); }, get detail() { return tr("常见 Type IIS 组装酶"); } },
+  { value: "type2s", get label() { return tr("Type IIS 酶"); }, get detail() { return tr("所有 Type IIS 识别酶"); } },
+  { value: "single", get label() { return tr("单切酶"); }, get detail() { return tr("在此序列中恰好切一次"); } },
+  { value: "single-double", get label() { return tr("单切 + 双切酶"); }, get detail() { return tr("在此序列中切一至两次"); } },
+  { value: "double", get label() { return tr("双切酶"); }, get detail() { return tr("在此序列中恰好切两次"); } },
+  { value: "hidden", get label() { return tr("隐藏所有位点"); }, get detail() { return tr("保持酶切位点图层隐藏"); } },
 ];
 
-const modeLabel = new Map(modeOptions.map((option) => [option.value, option.label]));
+
 
 export function RestrictionEnzymeMenu({
   value,
@@ -155,7 +156,7 @@ export function RestrictionEnzymeMenu({
         aria-expanded={submenu === "use"}
       >
         <span className="ove-enzyme-menu__check" aria-hidden="true" />
-        <span className="ove-enzyme-menu__item-copy"><span>使用酶分组</span></span>
+        <span className="ove-enzyme-menu__item-copy"><span>{tr("使用酶分组")}</span></span>
         <ChevronRight aria-hidden="true" />
       </button>
       {submenu === "use" && (
@@ -177,13 +178,13 @@ export function RestrictionEnzymeMenu({
         aria-expanded={submenu === "visibility"}
       >
         <span className="ove-enzyme-menu__check" aria-hidden="true" />
-        <span className="ove-enzyme-menu__item-copy"><span>显示或隐藏酶</span></span>
+        <span className="ove-enzyme-menu__item-copy"><span>{tr("显示或隐藏酶")}</span></span>
         <ChevronRight aria-hidden="true" />
       </button>
       {submenu === "visibility" && (
         <div className="ove-enzyme-menu__submenu" role="menu">
-          {renderModeItem({ value: "all", label: "显示所有位点", detail: "使用所有可用酶" })}
-          {renderModeItem({ value: "hidden", label: "隐藏所有位点", detail: "关闭酶切位点图层" })}
+          {renderModeItem({ value: "all", label: tr("显示所有位点"), detail: tr("使用所有可用酶") })}
+          {renderModeItem({ value: "hidden", label: tr("隐藏所有位点"), detail: tr("关闭酶切位点图层") })}
           <button
             type="button"
             className="ove-enzyme-menu__item"
@@ -194,7 +195,7 @@ export function RestrictionEnzymeMenu({
             role="menuitem"
           >
             <span className="ove-enzyme-menu__check" aria-hidden="true"><Settings2 /></span>
-            <span className="ove-enzyme-menu__item-copy"><span>管理酶…</span></span>
+            <span className="ove-enzyme-menu__item-copy"><span>{tr("管理酶…")}</span></span>
           </button>
         </div>
       )}
@@ -211,8 +212,8 @@ export function RestrictionEnzymeMenu({
       >
         <span className="ove-enzyme-menu__check" aria-hidden="true"><Settings2 /></span>
         <span className="ove-enzyme-menu__item-copy">
-          <span>管理酶分组…</span>
-          <small>创建、重命名、隐藏或复制酶分组</small>
+          <span>{tr("管理酶分组…")}</span>
+          <small>{tr("创建、重命名、隐藏或复制酶分组")}</small>
         </span>
       </button>
     </div>
@@ -233,12 +234,12 @@ export function RestrictionEnzymeMenu({
         }}
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label="限制酶分组"
-        title="选择限制酶分组"
+        aria-label={tr("限制酶分组")}
+        title={tr("选择限制酶分组")}
       >
         <Scissors aria-hidden="true" />
-        <span className="ove-enzyme-menu__trigger-label">酶</span>
-        <span className="ove-enzyme-menu__trigger-value">{modeLabel.get(value)}</span>
+        <span className="ove-enzyme-menu__trigger-label">{tr("酶")}</span>
+        <span className="ove-enzyme-menu__trigger-value">{modeOptions.find(option => option.value === value)?.label}</span>
         <ChevronRight className="ove-enzyme-menu__trigger-chevron" aria-hidden="true" />
       </button>
 

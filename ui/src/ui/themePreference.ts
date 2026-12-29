@@ -16,11 +16,6 @@ const systemDark: SystemThemeMediaQuery =
         addEventListener: () => undefined,
       };
 
-/** Desktop glass hook is a no-op in browser / MCP App builds. */
-async function syncWindowGlass(_enabled: boolean): Promise<void> {
-  return;
-}
-
 export function getThemePref(): ThemePref {
   try {
     const raw = localStorage.getItem(KEY);
@@ -38,14 +33,12 @@ export function resolveTheme(pref: ThemePref): ResolvedTheme {
   return pref;
 }
 
-/** Stamp the resolved theme on <html> so CSS tokens and the MUI theme agree,
- *  and keep the native window material in step with the glass preference. */
+/** Stamp the resolved theme on <html> so CSS tokens and the MUI theme agree. */
 function apply(): ResolvedTheme {
   const host = document.documentElement;
   if (host.dataset.bioseekiEmbedded && (host.dataset.theme === "light" || host.dataset.theme === "dark")) return host.dataset.theme;
   const resolved = resolveTheme(getThemePref());
   document.documentElement.dataset.theme = resolved;
-  void syncWindowGlass(resolved === "glass");
   return resolved;
 }
 

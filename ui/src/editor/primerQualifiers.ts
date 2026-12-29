@@ -1,3 +1,4 @@
+import { tr } from "../i18n/messages";
 /**
  * GeneCode 引物注释的可选字段（对话写回的引物，2026-10-22）。
  *
@@ -32,12 +33,12 @@ export function primerQualifiersFromArgs(args: Record<string, unknown>): PrimerQ
   const sequence = scalar(args, "sequence").toUpperCase();
   if (NUCLEOTIDES.test(sequence)) {
     qualifiers.sequence = [sequence];
-    written.push("序列");
+    written.push(tr("序列"));
   }
   const binding = scalar(args, "binding_sequence").toUpperCase();
   if (NUCLEOTIDES.test(binding)) {
     qualifiers.binding_sequence = [binding];
-    written.push("结合核心");
+    written.push(tr("结合核心"));
   }
   const gc = scalar(args, "gc_percent");
   if (DECIMAL.test(gc)) {
@@ -54,7 +55,7 @@ export function primerQualifiersFromArgs(args: Record<string, unknown>): PrimerQ
   const ledger = scalar(args, "ledger_id");
   if (LEDGER_ID.test(ledger)) {
     qualifiers.ledger_id = [ledger];
-    written.push("台账编号");
+    written.push(tr("台账编号"));
   }
   return { qualifiers, written };
 }

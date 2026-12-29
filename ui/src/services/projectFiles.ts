@@ -54,8 +54,10 @@ function ensureProjectExtension(name: string): string {
 export async function saveProjectFile(
   defaultName: string,
   contents: string,
-  _currentPath?: string | null,
+  currentPath?: string | null,
 ): Promise<string | null> {
+  // Browser downloads never overwrite a caller-supplied native path.
+  void currentPath;
   const filename = ensureProjectExtension(defaultName);
   const blob = new Blob([contents], { type: "application/json" });
   const url = URL.createObjectURL(blob);

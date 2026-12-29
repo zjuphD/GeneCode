@@ -22,6 +22,7 @@ from mcp import types
 from mcp.server.mcpserver import MCPServer
 
 from . import __version__
+from .language import language_settings, localize_html
 from .bio import (
     design_cloning_response,
     design_mutagenesis_response,
@@ -103,7 +104,7 @@ def _load_app_html(app_html_override: Path | None = None) -> str:
     ]
     for path in candidates:
         if path and path.exists() and path.is_file():
-            return path.read_text(encoding="utf-8")
+            return localize_html(path.read_text(encoding="utf-8"))
     return _FALLBACK_HTML
 
 
@@ -930,6 +931,18 @@ def create_server(
                 expected_hash=expected_hash,
             )
             return _tool_result(f"Saved {res['path']}.", res)
+        except ApiError as exc:
+            return _tool_result(str(exc), {"ok": False, "error": str(exc)}, is_error=True)
+
+    @mcp.tool(
+        name="app_language",
+        description="App-only: read the system language and choose a display language for the editor.",
+        meta=APP_ONLY_META,
+        structured_output=False,
+    )
+    def app_language(preference: Literal["system", "zh", "en"] | None = None) -> types.CallToolResult:
+        try:
+            return _tool_result("Editor language.", language_settings(preference))
         except ApiError as exc:
             return _tool_result(str(exc), {"ok": False, "error": str(exc)}, is_error=True)
 

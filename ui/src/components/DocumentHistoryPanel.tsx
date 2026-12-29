@@ -1,3 +1,4 @@
+import { tr } from "../i18n/messages";
 import {
   Bot,
   Clock3,
@@ -33,8 +34,8 @@ function changeSummary(entry: DocumentHistoryEntry): string {
   const featureDelta = entry.after.features.length - entry.before.features.length;
   const details: string[] = [];
   if (lengthDelta) details.push(`${lengthDelta > 0 ? "+" : ""}${lengthDelta} bp`);
-  if (featureDelta) details.push(`${featureDelta > 0 ? "+" : ""}${featureDelta} 个注释`);
-  return details.length ? details.join(" · ") : "元数据或序列内容已变更";
+  if (featureDelta) details.push(tr("{0}{1} 个注释", featureDelta > 0 ? "+" : "", featureDelta));
+  return details.length ? details.join(" · ") : tr("元数据或序列内容已变更");
 }
 
 export function DocumentHistoryPanel({
@@ -46,8 +47,8 @@ export function DocumentHistoryPanel({
     return (
       <div className="history-empty">
         <History aria-hidden="true" />
-        <strong>暂无文档历史记录</strong>
-        <p>手动编辑、注释、选区操作和已接受的 Agent 更改会显示在这里。</p>
+        <strong>{tr("暂无文档历史记录")}</strong>
+        <p>{tr("手动编辑、注释、选区操作和已接受的 Agent 更改会显示在这里。")}</p>
       </div>
     );
   }
@@ -57,10 +58,10 @@ export function DocumentHistoryPanel({
       <div className="document-history__current">
         <span className="document-history__dot" />
         <div>
-          <strong>当前序列</strong>
-          <span>已记录 {history.length} 个操作</span>
+          <strong>{tr("当前序列")}</strong>
+          <span>{tr("已记录")} {history.length} {tr("个操作")}</span>
         </div>
-        <button type="button" onClick={onClear} title="清除文档历史" aria-label="清除文档历史">
+        <button type="button" onClick={onClear} title={tr("清除文档历史")} aria-label={tr("清除文档历史")}>
           <Trash2 aria-hidden="true" />
         </button>
       </div>
@@ -77,7 +78,7 @@ export function DocumentHistoryPanel({
                 <small><Clock3 aria-hidden="true" /> {new Date(entry.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</small>
                 <button type="button" onClick={() => onRestore(entry.id, "before")}>
                   <RotateCcw aria-hidden="true" />
-                  恢复到本步骤之前
+                  {tr("恢复到本步骤之前")}
                 </button>
               </div>
             </li>

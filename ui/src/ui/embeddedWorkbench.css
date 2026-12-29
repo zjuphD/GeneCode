@@ -315,8 +315,8 @@ html[data-bioseeki-embedded][data-theme="dark"] .bp3-button:not(.bp3-intent-prim
   background: transparent;
 }
 /* Keep both save actions accessible in a side pane without host shortcuts. */
-[data-bioseeki-embedded=true] .workbench .workspace-document-header .doc-toolbar__btn[aria-label="新建序列"],
-[data-bioseeki-embedded=true] .workbench .workspace-document-header .doc-toolbar__btn[aria-label="导入一个或多个 FASTA 记录"] {
+[data-bioseeki-embedded=true] .workbench .workspace-document-header .doc-toolbar__btn[data-action="new"],
+[data-bioseeki-embedded=true] .workbench .workspace-document-header .doc-toolbar__btn[data-action="import"] {
   display: none;
 }
 [data-bioseeki-embedded=true] .workbench .workspace-document-header .doc-toolbar__metadata {
@@ -464,10 +464,6 @@ html[data-bioseeki-embedded][data-theme="dark"] .bp3-button:not(.bp3-intent-prim
     padding: 0 5px;
     gap: 4px;
   }
-  [data-bioseeki-embedded=true] .workbench .workspace-document-header .doc-toolbar__btn[aria-label^="撤销"] span,
-  [data-bioseeki-embedded=true] .workbench .workspace-document-header .doc-toolbar__btn[aria-label^="重做"] span {
-    display: none;
-  }
   [data-bioseeki-embedded=true] .workbench .workspace-document-header .doc-toolbar__divider {
     margin: 0 1px;
   }
@@ -569,4 +565,32 @@ html[data-bioseeki-embedded][data-theme="dark"] .bp3-button:not(.bp3-intent-prim
 [data-bioseeki-embedded=true] .workbench .ove-validation-track__track {
   background: var(--color-bg-subtle);
   border-color: var(--color-border-subtle);
+}
+
+/* Keep the language picker and the attachment action visible on narrow panels.
+   Use stable action IDs instead of localized accessibility text for layout. */
+@container gc-document-pane (max-width: 900px) {
+  [data-bioseeki-embedded=true] .workbench .workspace-document-header .doc-toolbar__btn {
+    padding-inline: 5px;
+    gap: 4px;
+  }
+  [data-bioseeki-embedded=true] .workbench .workspace-document-header .doc-toolbar__btn:is([data-action="undo"], [data-action="redo"]) span {
+    display: none;
+  }
+}
+@container gc-document-pane (max-width: 520px) {
+  [data-bioseeki-embedded=true] .workbench .workspace-document-header .document-tabs {
+    flex: 1 0 100%;
+    max-width: 100%;
+  }
+  [data-bioseeki-embedded=true] .workbench .workspace-document-header .gc-language { margin-left: auto; }
+  [data-bioseeki-embedded=true] .workbench .workspace-document-header .gc-mcp-actions {
+    max-width: 100%;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  [data-bioseeki-embedded=true] .workbench .gc-canvas-command-slot .ove-selection-actions {
+    overflow-x: auto;
+    max-width: 100%;
+  }
 }

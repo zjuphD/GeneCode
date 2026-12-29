@@ -32,6 +32,7 @@ describe("Codex native conversation attachment", () => {
     rpc.context.mockResolvedValue({ _meta: receipt });
     rpc.caps.mockReturnValue({ message: {}, updateModelContext: { text: {} } });
     rpc.tool.mockImplementation(async ({ name }) => {
+      if (name === "app_language") return { structuredContent: { ok: true, preference: "system", system: "zh" } };
       if (name === "app_sync_document") return { structuredContent: { ok: true, docId: pin.docId, baseHash: pin.baseHash } };
       if (name === "app_pin_selection") return { structuredContent: { ok: true, reference: pin } };
       if (name === "app_clear_reference") return { structuredContent: { ok: true } };
@@ -71,8 +72,9 @@ describe("Codex native conversation attachment", () => {
     expect(rpc.context).not.toHaveBeenCalled();
     const outcome = await bridge.sendSelectionToModelContext();
     expect(outcome.ok).toBe(true);
-    expect(rpc.tool.mock.calls.map(([r]) => r.name)).toEqual(["app_sync_document", "app_pin_selection"]);
-    expect(rpc.tool.mock.calls[1]![0].arguments.selection).toEqual({ start: 9, end: 22, wrapsOrigin: false });
+    expect(rpc.tool.mock.calls.map(([r]) => r.name)).toEqual(["app_language", "app_sync_document", "app_pin_selection"]);
+    expect(rpc.tool.mock.calls[0]![0].arguments).toEqual({});
+    expect(rpc.tool.mock.calls[2]![0].arguments.selection).toEqual({ start: 9, end: 22, wrapsOrigin: false });
     expect(rpc.context).toHaveBeenCalledTimes(1);
     expect(rpc.context).toHaveBeenCalledWith(codexQuote(pin));
     const block = rpc.context.mock.calls[0]![0].content[0];

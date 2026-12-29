@@ -5,6 +5,7 @@
  * under review, and one-step revert capability.
  */
 
+import { tr } from "../i18n/messages";
 import { useState, useCallback, useMemo, useEffect, useRef } from "react";
 import type { SequenceDocument, SequenceSelection } from "../types";
 import type { PatchPreview, SequencePatch } from "../agent/patchTypes";
@@ -106,8 +107,8 @@ function makeErrorPreview(
   doc: SequenceDocument,
   errors: string[],
   patchId = "invalid",
-  title = "补丁无效",
-  summary = "补丁内容不是有效的对象",
+  title = tr("补丁无效"),
+  summary = tr("补丁内容不是有效的对象"),
 ): PatchPreview {
   return {
     patchId,
@@ -209,7 +210,7 @@ export function useWorkspace(): WorkspaceState & WorkspaceActions {
         setSaveError(`Durable autosave failed: ${error instanceof Error ? error.message : String(error)}`);
       });
     }
-  }, [doc, durableHydrated, filePath, isDirty]);
+  }, [doc, durableHydrated, filePath, isDirty, mcpApp]);
 
   const setDoc = useCallback((d: SequenceDocument) => {
     // A document/project switch invalidates both the proposal and the one-step
@@ -274,14 +275,14 @@ export function useWorkspace(): WorkspaceState & WorkspaceActions {
       setPendingPreview(null);
       setRevertDocument(null);
       setSelection(null);
-      setStatusRaw("已记录这次编辑");
+      setStatusRaw(tr("已记录这次编辑"));
       setStatusTypeRaw("success");
     },
     [doc],
   );
 
   const onOveError = useCallback((errors: readonly string[]) => {
-    setStatusRaw(errors[0] ?? "编辑没有成功");
+    setStatusRaw(errors[0] ?? tr("编辑没有成功"));
     setStatusTypeRaw("error");
   }, []);
 
@@ -345,18 +346,18 @@ export function useWorkspace(): WorkspaceState & WorkspaceActions {
     const expectedPatch = pendingPatchRef.current;
     const expectedPreview = pendingPreviewRef.current;
     if (!currentDoc || !workspaceDocument || !expectedPatch || !expectedPreview) {
-      throw new Error("没有可以应用的预览，请重新生成补丁预览");
+      throw new Error(tr("没有可以应用的预览，请重新生成补丁预览"));
     }
     if (pendingWorkspaceHashRef.current !== fingerprintDocument(workspaceDocument)) {
-      throw new Error("预览已失效（工作区文档已变化），补丁未应用");
+      throw new Error(tr("预览已失效（工作区文档已变化），补丁未应用"));
     }
     if (pendingEditorDocumentRef.current && !context?.editorAlreadySynchronized) {
-      throw new Error("实时编辑器预览必须通过原编辑器确认，不能回退写入旧文档");
+      throw new Error(tr("实时编辑器预览必须通过原编辑器确认，不能回退写入旧文档"));
     }
 
     const currentHashNow = fingerprintDocument(currentDoc);
     if (expectedPreview.baseHash !== currentHashNow) {
-      throw new Error("预览已失效（文档已变化），补丁未应用");
+      throw new Error(tr("预览已失效（文档已变化），补丁未应用"));
     }
 
     if (context) {
@@ -365,20 +366,20 @@ export function useWorkspace(): WorkspaceState & WorkspaceActions {
         context.patch.baseHash !== expectedPatch.baseHash ||
         JSON.stringify(context.patch) !== JSON.stringify(expectedPatch)
       ) {
-        throw new Error("预览与待应用的补丁对不上，请重新生成预览");
+        throw new Error(tr("预览与待应用的补丁对不上，请重新生成预览"));
       }
       if (
         context.currentDocument &&
         fingerprintDocument(context.currentDocument) !== currentHashNow
       ) {
-        throw new Error("预览已失效：编辑器里的序列已经变化");
+        throw new Error(tr("预览已失效：编辑器里的序列已经变化"));
       }
       if (
         context.preview.baseHash !== currentHashNow ||
         (context.preview.proposedHash !== null &&
           context.preview.proposedHash !== fingerprintDocument(nextDoc))
       ) {
-        throw new Error("预览与提议的序列对不上，请重新生成预览");
+        throw new Error(tr("预览与提议的序列对不上，请重新生成预览"));
       }
     }
 
@@ -386,7 +387,7 @@ export function useWorkspace(): WorkspaceState & WorkspaceActions {
       expectedPreview.proposedHash !== null &&
       expectedPreview.proposedHash !== fingerprintDocument(nextDoc)
     ) {
-      throw new Error("预览与提议的序列对不上，请重新生成预览");
+      throw new Error(tr("预览与提议的序列对不上，请重新生成预览"));
     }
 
     const entry = createDocumentHistoryEntry(
@@ -395,7 +396,7 @@ export function useWorkspace(): WorkspaceState & WorkspaceActions {
       expectedPreview.title || "已应用的补丁",
       "agent",
     );
-    if (!entry) throw new Error("这个补丁没有改变序列");
+    if (!entry) throw new Error(tr("这个补丁没有改变序列"));
 
     setHistory((current) => appendDocumentHistory(current, entry));
     setRevertDocument(copyHistoryDocument(currentDoc));
@@ -412,7 +413,7 @@ export function useWorkspace(): WorkspaceState & WorkspaceActions {
     setPendingPreview(null);
     setSelection(null);
     // A-MAINT-002: no agent lives here any more; the status must not claim one.
-    setStatusRaw("补丁已应用");
+    setStatusRaw(tr("补丁已应用"));
     setStatusTypeRaw("success");
     return nextDoc;
   }, []);
@@ -444,7 +445,7 @@ export function useWorkspace(): WorkspaceState & WorkspaceActions {
     setPendingPreview(null);
     setRevertDocument(null);
     setSelection(null);
-    setStatusRaw("已恢复到所选的历史版本");
+    setStatusRaw(tr("已恢复到所选的历史版本"));
     setStatusTypeRaw("success");
     return target;
   }, [doc, history]);
@@ -465,7 +466,7 @@ export function useWorkspace(): WorkspaceState & WorkspaceActions {
     // would jump to an arbitrary `before`. Refuse instead of guessing.
     if (fingerprintDocument(doc) !== entry.afterHash) {
       // A9: refuse visibly instead of silently returning null.
-      setStatusRaw("无法撤销：历史记录与当前序列对不上");
+      setStatusRaw(tr("无法撤销：历史记录与当前序列对不上"));
       setStatusTypeRaw("error");
       return null;
     }
@@ -481,7 +482,7 @@ export function useWorkspace(): WorkspaceState & WorkspaceActions {
     setPendingPreview(null);
     setRevertDocument(null);
     setSelection(null);
-    setStatusRaw(`已撤销「${displayHistoryLabel(entry.label)}」`);
+    setStatusRaw(tr("已撤销「{0}」", displayHistoryLabel(entry.label)));
     setStatusTypeRaw("success");
     return target;
   }, [doc, history]);
@@ -506,7 +507,7 @@ export function useWorkspace(): WorkspaceState & WorkspaceActions {
     setPendingPreview(null);
     setRevertDocument(null);
     setSelection(null);
-    setStatusRaw(`已重做「${displayHistoryLabel(entry.label)}」`);
+    setStatusRaw(tr("已重做「{0}」", displayHistoryLabel(entry.label)));
     setStatusTypeRaw("success");
     return target;
   }, [doc, redoStack]);
@@ -514,7 +515,7 @@ export function useWorkspace(): WorkspaceState & WorkspaceActions {
   const clearHistory = useCallback(() => {
     setHistory([]);
     setRedoStack([]);
-    setStatusRaw("已清空历史记录");
+    setStatusRaw(tr("已清空历史记录"));
     setStatusTypeRaw("success");
   }, []);
 
@@ -535,7 +536,7 @@ export function useWorkspace(): WorkspaceState & WorkspaceActions {
       const workspaceDocument = docRef.current;
       const baseDocument = editorDocument ?? workspaceDocument;
       if (!workspaceDocument || !baseDocument) {
-        reportErrors?.(["编辑器没有当前文档，请先打开序列并关联。"]);
+        reportErrors?.([tr("编辑器没有当前文档，请先打开序列并关联。")]);
         return false;
       }
       const parsed = parseAndValidatePatch(patch, baseDocument);
@@ -578,7 +579,7 @@ export function useWorkspace(): WorkspaceState & WorkspaceActions {
       setPendingPatch(null);
       pendingPreviewRef.current = null;
       setPendingPreview(null);
-      setStatusRaw("预览已失效（文档已变化），补丁未应用");
+      setStatusRaw(tr("预览已失效（文档已变化），补丁未应用"));
       setStatusTypeRaw("error");
       return null;
     }
@@ -588,9 +589,9 @@ export function useWorkspace(): WorkspaceState & WorkspaceActions {
       const message = !parsed.ok
         ? parsed.errors[0]
         : parsed.result.ok
-          ? "补丁无效"
+          ? tr("补丁无效")
           : parsed.result.errors[0];
-      setStatusRaw(message ?? "补丁无效");
+      setStatusRaw(message ?? tr("补丁无效"));
       setStatusTypeRaw("error");
       return null;
     }
@@ -600,7 +601,7 @@ export function useWorkspace(): WorkspaceState & WorkspaceActions {
       preview.proposedHash !== rebuiltPreview.proposedHash ||
       !rebuiltPreview.proposedDocument
     ) {
-      setStatusRaw("预览与补丁对不上，请重新生成预览");
+      setStatusRaw(tr("预览与补丁对不上，请重新生成预览"));
       setStatusTypeRaw("error");
       return null;
     }
@@ -626,7 +627,7 @@ export function useWorkspace(): WorkspaceState & WorkspaceActions {
         pendingPreviewRef.current = null;
         setPendingPreview(null);
       }
-      setStatusRaw(errors[0] ?? "应用补丁失败");
+      setStatusRaw(errors[0] ?? tr("应用补丁失败"));
       setStatusTypeRaw("error");
     },
     [],
@@ -637,7 +638,7 @@ export function useWorkspace(): WorkspaceState & WorkspaceActions {
     setPendingPatch(null);
     pendingPreviewRef.current = null;
     setPendingPreview(null);
-    setStatusRaw("补丁已取消");
+    setStatusRaw(tr("补丁已取消"));
     setStatusTypeRaw("success");
   }, []);
 
@@ -660,7 +661,7 @@ export function useWorkspace(): WorkspaceState & WorkspaceActions {
     pendingPreviewRef.current = null;
     setPendingPreview(null);
     setSelection(null);
-    setStatusRaw("已撤销补丁的改动");
+    setStatusRaw(tr("已撤销补丁的改动"));
     setStatusTypeRaw("success");
     return revertDocument;
   }, [doc, revertDocument]);

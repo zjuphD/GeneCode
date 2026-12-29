@@ -12,6 +12,7 @@
  * in-memory browser runtime.
  */
 
+import { tr } from "../i18n/messages";
 import { serverApiToken, serverTrustedRoots } from "../platform/runtime";
 import { requestNativeFilePath } from "./nativePathRequest";
 
@@ -93,7 +94,7 @@ export async function readSequenceFromServer(
     for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
     return bytes;
   }
-  throw new Error("服务端返回的文档既没有 text 也没有 base64。");
+  throw new Error(tr("服务端返回的文档既没有 text 也没有 base64。"));
 }
 
 /** Write one document, refusing to clobber a version the caller never read. */
@@ -204,7 +205,7 @@ async function pickPath(options: {
     dirLine.style.cssText = "display:flex;gap:6px;align-items:center;font-size:12px;color:var(--text-muted,#6b7280)";
     const up = document.createElement("button");
     up.type = "button";
-    up.textContent = "↑ 上一层";
+    up.textContent = tr("↑ 上一层");
     // 受信目录之上不是我们的地盘（服务端会 400），所以到边界就把按钮禁掉，
     // 而不是让用户点出错误提示 —— 实测：在根目录点"上一层"会走到 /Users 然后报
     // "路径不在受信目录内：/Users"。
@@ -224,7 +225,7 @@ async function pickPath(options: {
     const nameRow = document.createElement("div");
     nameRow.style.cssText = "display:flex;gap:8px;align-items:center";
     const nameLabel = document.createElement("span");
-    nameLabel.textContent = "文件名";
+    nameLabel.textContent = tr("文件名");
     nameLabel.style.cssText = "font-size:12px;color:var(--text-muted,#6b7280)";
     const nameInput = document.createElement("input");
     nameInput.type = "text";
@@ -236,11 +237,11 @@ async function pickPath(options: {
     row.style.cssText = "display:flex;gap:8px;justify-content:flex-end";
     const cancel = document.createElement("button");
     cancel.type = "button";
-    cancel.textContent = "取消";
+    cancel.textContent = tr("取消");
     cancel.style.cssText = "padding:5px 12px;border-radius:7px;border:1px solid var(--border,rgba(15,23,42,.2));background:transparent;color:inherit;cursor:pointer";
     const confirm = document.createElement("button");
     confirm.type = "button";
-    confirm.textContent = options.mode === "open" ? "打开" : "保存";
+    confirm.textContent = options.mode === "open" ? tr("打开") : tr("保存");
     confirm.style.cssText = "padding:5px 12px;border-radius:7px;border:0;background:#2F6E8E;color:#fff;cursor:pointer";
     row.append(cancel, confirm);
 
@@ -260,7 +261,7 @@ async function pickPath(options: {
       list.textContent = "";
       if (entries.length === 0) {
         const empty = document.createElement("div");
-        empty.textContent = "（这个目录里没有可用的文件）";
+        empty.textContent = tr("（这个目录里没有可用的文件）");
         empty.style.cssText = "padding:8px;color:var(--text-muted,#6b7280);font-size:12px";
         list.append(empty);
         return;
@@ -308,13 +309,13 @@ async function pickPath(options: {
         up.style.cursor = "pointer";
       }
       dirText.textContent = dir;
-      list.textContent = "读取中…";
+      list.textContent = tr("读取中…");
       try {
         const entries = await listServerDirectory(dir);
         currentDir = dir;
         renderEntries(entries);
       } catch (error) {
-        list.textContent = `读不到这个目录：${error instanceof Error ? error.message : String(error)}`;
+        list.textContent = tr("读不到这个目录：{0}", error instanceof Error ? error.message : String(error));
       }
     };
 
@@ -351,7 +352,7 @@ async function pickPath(options: {
       }
       finish(`${base}/${name}`);
     });
-    nameInput.placeholder = roots.length > 0 ? `受信目录：${roots.join("、")}` : "绝对路径";
+    nameInput.placeholder = roots.length > 0 ? tr("受信目录：{0}", roots.join("、")) : tr("绝对路径");
     nameInput.addEventListener("keydown", (event) => {
       if (event.key === "Enter") {
         event.preventDefault();
@@ -379,7 +380,7 @@ export async function chooseServerSequencePath(): Promise<string | null> {
   const root = serverTrustedRoots()[0] ?? "";
   const candidate = lastServerPath !== null && lastServerPath !== "" ? parentOf(lastServerPath) : root;
   const startDir = candidate.startsWith(root) && root !== "" ? candidate : root;
-  return pickPath({ mode: "open", message: "打开序列文件", startDir });
+  return pickPath({ mode: "open", message: tr("打开序列文件"), startDir });
 }
 
 /** Pick where to save by browsing; the file name is edited in the dialog. */
@@ -390,7 +391,7 @@ export async function chooseServerSavePath(defaultName: string, currentPath?: st
   const startDir = currentPath !== undefined && currentPath !== null && currentPath !== ""
     ? parentOf(currentPath)
     : lastServerPath !== null && lastServerPath !== "" ? parentOf(lastServerPath) : root;
-  return pickPath({ mode: "save", message: "另存为", startDir, defaultName });
+  return pickPath({ mode: "save", message: tr("另存为"), startDir, defaultName });
 }
 
 function bytesToBase64(bytes: Uint8Array): string {

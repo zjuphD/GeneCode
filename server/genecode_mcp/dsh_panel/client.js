@@ -5,6 +5,12 @@ window.__ModuleLoader__.load({
     const { createElement: h, useEffect, useRef, useState } = require("react");
     const id = "@genecode/dsh-panel";
     const source = "genecode-quote";
+    let language = /^zh(?:-|$)/i.test(navigator.language) ? "zh" : "en";
+    const tr = (zh, en) => language === "zh" ? zh : en;
+    function applyLanguage(data) {
+      const next = data?.preference === "system" ? data.system || navigator.language : data?.preference;
+      if (next) language = /^zh(?:-|$)/i.test(next) ? "zh" : "en";
+    }
 
     async function request(action, payload = {}) {
       const response = await fetch("/api/genecode/panel", {
@@ -12,13 +18,13 @@ window.__ModuleLoader__.load({
         headers: { "Content-Type": "application/json", "X-GeneCode-Panel": "1" },
         body: JSON.stringify({ action, ...payload }),
       });
-      if (!response.ok) throw new Error("无法连接 GeneCode，请重新打开右栏。");
+      if (!response.ok) throw new Error(tr("无法连接 GeneCode，请重新打开右栏。", "GeneCode is offline. Reopen the right panel."));
       return action === "bundle" ? response.text() : response.json();
     }
 
     function quoteText(key) {
-      if (!/^ref-[a-f0-9]{32}$/.test(key)) throw new Error("引用标识无效，请重新引用。");
-      return "[GeneCode 引用选区] genecode_read_state(reference_id='" + key + "')";
+      if (!/^ref-[a-f0-9]{32}$/.test(key)) throw new Error(tr("引用标识无效，请重新引用。", "Invalid reference. Attach the selection again."));
+      return tr("[GeneCode 引用选区]", "[GeneCode selection]") + " genecode_read_state(reference_id='" + key + "')";
     }
 
     function apply(ctx) {
@@ -74,7 +80,7 @@ window.__ModuleLoader__.load({
           return () => { active = false; clearTimeout(timer); };
         }, [sessionId]);
         return h("button", {
-          type: "button", title: "在右侧打开 GeneCode", onClick: open,
+          type: "button", title: tr("在右侧打开 GeneCode", "Open GeneCode in the right panel"), onClick: open,
           style: { display: "inline-flex", alignItems: "center", gap: 5, borderRadius: 6, padding: "4px 8px",
                    fontSize: 13, fontWeight: 500, cursor: "pointer", color: "inherit" },
         }, h("svg", { width: 15, height: 15, viewBox: "0 0 16 16", fill: "none", "aria-hidden": true },
@@ -106,7 +112,7 @@ window.__ModuleLoader__.load({
               const dark = document.documentElement.classList.contains("dark") ||
                 document.documentElement.dataset.theme === "dark";
               send({ id, result: {
-                protocolVersion: params.protocolVersion, hostInfo: { name: "genecode-companion", version: "0.2.8" },
+                protocolVersion: params.protocolVersion, hostInfo: { name: "genecode-companion", version: "0.3.0" },
                 hostCapabilities: { serverTools: {} },
                 hostContext: { displayMode: "inline", platform: "web", theme: dark ? "dark" : "light" },
               } });
@@ -122,6 +128,7 @@ window.__ModuleLoader__.load({
               }
               const result = await request("call", { name, arguments: boot ? {} : params.arguments });
               if (!active) return;
+              if (name === "app_language" && !result.isError) applyLanguage(result.structuredContent);
               if (name === "app_pin_selection" && !result.isError && visible.current) {
                 const data = result.structuredContent;
                 try { data.inDraft = attach(sessionId, data.reference); }
@@ -140,7 +147,7 @@ window.__ModuleLoader__.load({
         }, [sessionId, reload]);
         if (failure) return h("button", {
           onClick: () => { setFailure(false); setReload(n => n + 1); }
-        }, "GeneCode 连接中断，点击重试");
+        }, tr("GeneCode 连接中断，点击重试", "GeneCode disconnected. Click to retry."));
         return h("iframe", {
           ref: frame, title: "GeneCode", sandbox: "allow-scripts allow-forms allow-downloads",
           style: { display: "block", width: "100%", height: "100%", flex: 1, minWidth: 0, minHeight: 0, border: 0 }
@@ -149,7 +156,7 @@ window.__ModuleLoader__.load({
 
       ctx.effect(() => ctx.sidebarRightTabs.register({
         id, kind: "genecode", priority: "extension", title: () => "GeneCode", keepMounted: true,
-        guide: [{ id: "editor", order: 25, title: () => "GeneCode", description: () => "打开序列编辑器" }]
+        guide: [{ id: "editor", order: 25, title: () => "GeneCode", description: () => tr("打开序列编辑器", "Open the sequence editor") }]
       }));
       const register = (name, options, component) => ctx.effect(() => ctx.slots.inject(name, () =>
         ctx.slots.register({ name, ...options, inject: sessionId => ({ sessionId }) }, component)));

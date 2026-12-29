@@ -4,6 +4,8 @@
  * Sections: appearance (theme), app updates, keyboard shortcuts, and the
  * advanced panel that owns the local data reset.
  */
+import { LanguagePicker } from "./LanguagePicker";
+import { tr } from "../i18n/messages";
 import { useState, useEffect } from "react";
 import { Dialog, IconButton, Tooltip } from "@mui/material";
 import Check from "@mui/icons-material/CheckCircleRounded";
@@ -33,14 +35,15 @@ function AppearanceSection() {
   useEffect(() => subscribeTheme(() => setPrefState(getThemePref())), []);
   return (
     <section className="settings-section">
-      <h3 className="settings-section__title">外观</h3>
+      <h3 className="settings-section__title">{tr("外观")}</h3>
+      <LanguagePicker />
       <div className="settings-row">
         {(
           [
-            ["light", "浅色"],
-            ["dark", "深色"],
-            ["glass", "毛玻璃"],
-            ["system", "跟随系统"],
+            ["light", tr("浅色")],
+            ["dark", tr("深色")],
+            ["glass", tr("毛玻璃")],
+            ["system", tr("跟随系统")],
           ] as const
         ).map(([value, label]) => (
           <button
@@ -118,47 +121,47 @@ function UpdateSection() {
 
   return (
     <section className="settings-section">
-      <h3 className="settings-section__title">应用更新</h3>
+      <h3 className="settings-section__title">{tr("应用更新")}</h3>
       {!desktop && (
-        <p className="settings-notice">自动更新仅在桌面应用中可用，浏览器预览不提供。</p>
+        <p className="settings-notice">{tr("自动更新仅在桌面应用中可用，浏览器预览不提供。")}</p>
       )}
       <div className="settings-row">
-        <span>{appVersion ? `当前版本 v${appVersion}` : "桌面应用"}</span>
+        <span>{appVersion ? tr("当前版本 v{0}", appVersion) : tr("桌面应用")}</span>
         <button
           type="button"
           className="settings-btn"
           onClick={handleCheck}
           disabled={checking || installing || !desktop}
         >
-          {checking ? "检查中…" : "检查更新"}
+          {checking ? tr("检查中…") : tr("检查更新")}
         </button>
       </div>
 
       {result?.kind === "current" && (
-        <p className="settings-feedback settings-feedback--success">已是最新版本。</p>
+        <p className="settings-feedback settings-feedback--success">{tr("已是最新版本。")}</p>
       )}
 
       {result?.kind === "available" && (
         <div className="settings-update-card">
           <div className="settings-update-card__head">
             <Download aria-hidden="true" />
-            <span>发现新版本 v{result.update.version}</span>
+            <span>{tr("发现新版本 v")}{result.update.version}</span>
             <Check className="settings-update-card__check" aria-hidden="true" />
           </div>
           <div className="settings-detail">
             <div className="settings-detail__row">
-              <span>当前版本</span>
+              <span>{tr("当前版本")}</span>
               <code>v{result.update.currentVersion}</code>
             </div>
             {result.update.date && (
               <div className="settings-detail__row">
-                <span>发布日期</span>
+                <span>{tr("发布日期")}</span>
                 <code>{result.update.date}</code>
               </div>
             )}
             {result.update.sizeHint !== undefined && (
               <div className="settings-detail__row">
-                <span>包大小</span>
+                <span>{tr("包大小")}</span>
                 <code>{formatBytes(result.update.sizeHint)}</code>
               </div>
             )}
@@ -168,7 +171,7 @@ function UpdateSection() {
           )}
           {installed ? (
             <p className="settings-feedback settings-feedback--success">
-              更新已安装，应用即将重启。
+              {tr("更新已安装，应用即将重启。")}
             </p>
           ) : installing ? (
             <div className="settings-progress" role="progressbar" aria-valuenow={percent ?? undefined}>
@@ -178,7 +181,7 @@ function UpdateSection() {
               <span>
                 {progress?.phase === "progress" && progress.totalBytes
                   ? `${formatBytes(progress.downloadedBytes)} / ${formatBytes(progress.totalBytes)}`
-                  : "正在下载并安装…"}
+                  : tr("正在下载并安装…")}
               </span>
             </div>
           ) : (
@@ -187,7 +190,7 @@ function UpdateSection() {
               className="settings-btn settings-btn--primary"
               onClick={handleInstall}
             >
-              下载并安装
+              {tr("下载并安装")}
             </button>
           )}
           {installError && (
@@ -214,10 +217,10 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
   const [confirmReset, setConfirmReset] = useState(false);
 
   const sections = [
-    { id: "appearance" as const, label: "外观", detail: "主题与显示", icon: <Palette aria-hidden="true" /> },
-    { id: "updates" as const, label: "应用更新", detail: "版本与更新", icon: <Update aria-hidden="true" /> },
-    { id: "shortcuts" as const, label: "快捷键", detail: "键盘操作", icon: <Keyboard aria-hidden="true" /> },
-    { id: "advanced" as const, label: "高级诊断", detail: "连接与本地数据", icon: <Tune aria-hidden="true" /> },
+    { id: "appearance" as const, label: tr("外观"), detail: tr("主题与显示"), icon: <Palette aria-hidden="true" /> },
+    { id: "updates" as const, label: tr("应用更新"), detail: tr("版本与更新"), icon: <Update aria-hidden="true" /> },
+    { id: "shortcuts" as const, label: tr("快捷键"), detail: tr("键盘操作"), icon: <Keyboard aria-hidden="true" /> },
+    { id: "advanced" as const, label: tr("高级诊断"), detail: tr("连接与本地数据"), icon: <Tune aria-hidden="true" /> },
   ];
 
   return (
@@ -238,19 +241,19 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
     >
         <div className="settings-panel__header">
           <div>
-            <span className="settings-panel__title" id="settings-title">设置</span>
-            <span className="settings-panel__subtitle">外观、更新与本地数据</span>
+            <span className="settings-panel__title" id="settings-title">{tr("设置")}</span>
+            <span className="settings-panel__subtitle">{tr("外观、更新与本地数据")}</span>
           </div>
-          <Tooltip title="关闭设置">
-            <IconButton size="small" className="settings-panel__close" onClick={onClose} aria-label="Close settings">
+          <Tooltip title={tr("关闭设置")}>
+            <IconButton size="small" className="settings-panel__close" onClick={onClose} aria-label={tr("关闭设置")}>
               <X aria-hidden="true" />
             </IconButton>
           </Tooltip>
         </div>
 
         <div className="settings-panel__layout">
-          <nav className="settings-nav" aria-label="设置分类">
-            <div className="settings-nav__eyebrow">设置</div>
+          <nav className="settings-nav" aria-label={tr("设置分类")}>
+            <div className="settings-nav__eyebrow">{tr("设置")}</div>
             {sections.map((section) => (
               <button
                 key={section.id}
@@ -274,20 +277,20 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
 
             {activeSection === "shortcuts" && (
               <section className="settings-section">
-                <h3 className="settings-section__title">键盘快捷键</h3>
+                <h3 className="settings-section__title">{tr("键盘快捷键")}</h3>
                 <div className="settings-detail">
-                  <div className="settings-detail__row"><span>打开序列</span><kbd>⌘O</kbd></div>
-                  <div className="settings-detail__row"><span>保存序列</span><kbd>⌘S</kbd></div>
-                  <div className="settings-detail__row"><span>另存为</span><kbd>⌘⇧S</kbd></div>
+                  <div className="settings-detail__row"><span>{tr("打开序列")}</span><kbd>⌘O</kbd></div>
+                  <div className="settings-detail__row"><span>{tr("保存序列")}</span><kbd>⌘S</kbd></div>
+                  <div className="settings-detail__row"><span>{tr("另存为")}</span><kbd>⌘⇧S</kbd></div>
                 </div>
               </section>
             )}
 
             {activeSection === "advanced" && (
               <section className="settings-section">
-                <h3 className="settings-section__title">高级诊断</h3>
+                <h3 className="settings-section__title">{tr("高级诊断")}</h3>
                 <div className="settings-advanced__content">
-                  <p className="settings-advanced__note">序列库与恢复数据都保存在本机。</p>
+                  <p className="settings-advanced__note">{tr("序列库与恢复数据都保存在本机。")}</p>
                   {confirmReset ? (
                     <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
                       <button
@@ -298,14 +301,14 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
                           window.location.reload();
                         }}
                       >
-                        确认重置
+                        {tr("确认重置")}
                       </button>
                       <button
                         type="button"
                         className="settings-btn"
                         onClick={() => setConfirmReset(false)}
                       >
-                        取消
+                        {tr("取消")}
                       </button>
                     </div>
                   ) : (
@@ -314,7 +317,7 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
                       className="settings-btn settings-btn--danger"
                       onClick={() => setConfirmReset(true)}
                     >
-                      重置本地应用数据
+                      {tr("重置本地应用数据")}
                     </button>
                   )}
                 </div>

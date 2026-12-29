@@ -1,3 +1,4 @@
+import { tr } from "../i18n/messages";
 /**
  * ValidationDetails — detailed BLAST/off-target hit display.
  *
@@ -72,17 +73,17 @@ export function ValidationDetails({ candidateLabel, check }: ValidationDetailsPr
       <div className="validation-details__stats">
         {check.exact_hits !== undefined && (
           <span className="validation-stat">
-            <strong>完全匹配</strong> {check.exact_hits}
+            <strong>{tr("完全匹配")}</strong> {check.exact_hits}
           </span>
         )}
         {check.one_mismatch_hits !== undefined && (
           <span className="validation-stat">
-            <strong>1 个错配</strong> {check.one_mismatch_hits}
+            <strong>{tr("1 个错配")}</strong> {check.one_mismatch_hits}
           </span>
         )}
         {(check.two_mismatch_hits ?? check.two_plus_mismatch_hits) !== undefined && (
           <span className="validation-stat">
-            <strong>2 个以上错配</strong> {check.two_mismatch_hits ?? check.two_plus_mismatch_hits}
+            <strong>{tr("2 个以上错配")}</strong> {check.two_mismatch_hits ?? check.two_plus_mismatch_hits}
           </span>
         )}
       </div>
@@ -99,16 +100,16 @@ export function ValidationDetails({ candidateLabel, check }: ValidationDetailsPr
       {/* Hit table */}
       {hits.length > 0 && (
         <div className="validation-details__hits">
-          <div className="validation-hits-title">主要命中</div>
+          <div className="validation-hits-title">{tr("主要命中")}</div>
           <table className="validation-hits-table">
             <thead>
               <tr>
-                <th>登录号</th>
-                <th>物种</th>
-                <th>得分</th>
-                <th>E 值</th>
-                <th>一致性</th>
-                <th>错配</th>
+                <th>{tr("登录号")}</th>
+                <th>{tr("物种")}</th>
+                <th>{tr("得分")}</th>
+                <th>{tr("E 值")}</th>
+                <th>{tr("一致性")}</th>
+                <th>{tr("错配")}</th>
               </tr>
             </thead>
             <tbody>

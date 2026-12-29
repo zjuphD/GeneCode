@@ -6,6 +6,8 @@
  * here, and unknown labels (for example an Agent proposal title) are shown as they are.
  */
 
+import { currentLanguage } from "../i18n/language";
+
 const EXACT_LABELS = new Map<string, string>([
   ["Edited sequence", "手动编辑序列"],
   ["Applied Agent proposal", "已应用的补丁"],
@@ -19,6 +21,18 @@ const ANNOTATION_VERBS = new Map<string, string>([
 ]);
 
 export function displayHistoryLabel(label: string): string {
+  if (currentLanguage() === "en") {
+    for (const [en, zh] of EXACT_LABELS) if (label === zh) return en;
+    const restored = /^恢复为「([\s\S]*)」之(前|后)的版本$/.exec(label);
+    if (restored) return `Restored ${restored[2] === "前" ? "before" : "after"} “${restored[1]}”`;
+    const annotation = /^(添加|修改|删除)注释「([\s\S]*)」$/.exec(label);
+    if (annotation) {
+      for (const [en, zh] of ANNOTATION_VERBS) {
+        if (annotation[1] === zh) return `${en} annotation “${annotation[2]}”`;
+      }
+    }
+    return label;
+  }
   const exact = EXACT_LABELS.get(label);
   if (exact !== undefined) return exact;
 

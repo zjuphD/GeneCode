@@ -3,6 +3,7 @@
  * Replaces native `window.confirm()`, which is silently blocked (returns false)
  * inside sandboxed MCP App iframes without `allow-modals`.
  */
+import { tr } from "../i18n/messages";
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { AlertTriangle, X } from "lucide-react";
@@ -20,8 +21,8 @@ interface ConfirmDialogProps {
 export function ConfirmDialog({
   title,
   message,
-  confirmLabel = "继续",
-  cancelLabel = "取消",
+  confirmLabel = tr("继续"),
+  cancelLabel = tr("取消"),
   danger = false,
   onConfirm,
   onCancel,
@@ -59,7 +60,7 @@ export function ConfirmDialog({
           <button
             type="button"
             className="save-as-dialog__close"
-            aria-label="关闭"
+            aria-label={tr("关闭")}
             onClick={onCancel}
           >
             <X aria-hidden="true" />

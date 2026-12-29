@@ -10,13 +10,14 @@
  * stays inside the track.
  */
 
+import { tr } from "../i18n/messages";
 import type { PatchDiffMarker } from "../agent/patchDiffMarkers";
 
 const MAX_SEQUENCE_SHOWN = 60;
 
 function formatRange(marker: PatchDiffMarker): string {
   if (marker.kind === "insert" || marker.start === marker.end) {
-    return `位置 ${marker.start + 1}`;
+    return tr("位置 {0}", marker.start + 1);
   }
   return `${marker.start + 1}–${marker.end}`;
 }
@@ -65,7 +66,7 @@ export function DiffMarkerTooltip({
           {hasBefore && (
             <div className="diff-tooltip__row diff-tooltip__row--before">
               <span className="diff-tooltip__row-label">
-                {marker.kind === "delete" ? "删除" : "替换前"}
+                {marker.kind === "delete" ? tr("删除") : tr("替换前")}
               </span>
               <code className="diff-tooltip__seq" title={before}>
                 {truncate(before!)}
@@ -78,7 +79,7 @@ export function DiffMarkerTooltip({
           {hasAfter && (
             <div className="diff-tooltip__row diff-tooltip__row--after">
               <span className="diff-tooltip__row-label">
-                {marker.kind === "insert" ? "插入" : "替换后"}
+                {marker.kind === "insert" ? tr("插入") : tr("替换后")}
               </span>
               <code className="diff-tooltip__seq" title={after}>
                 {truncate(after!)}

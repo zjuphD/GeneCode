@@ -6,6 +6,9 @@
  * JSON-RPC postMessage — with zero local HTTP ports, zero CORS issues, and
  * protocol-enforced human confirmation (all mutation tools are `visibility: ["app"]`).
  */
+import { connectLanguage, setHostLocale } from "../i18n/language";
+import { version } from "../../package.json";
+import { tr, localizedError } from "../i18n/messages";
 import {
   App,
   applyDocumentTheme,
@@ -167,6 +170,7 @@ function readStructured(result: unknown): StructuredPayload | null {
 
 function applyHostContext(ctx: ReturnType<App["getHostContext"]>): void {
   if (!ctx) return;
+  setHostLocale(ctx.locale);
   const theme = ctx.theme === "dark" ? "dark" : "light";
   try {
     if (ctx.theme) applyDocumentTheme(ctx.theme);
@@ -207,7 +211,7 @@ export async function callMcpServerTool(
     throw new Error(`Server tool '${name}' returned no structured payload.`);
   }
   if (structured.ok === false) {
-    throw new Error(String(structured.error || `Server tool '${name}' failed.`));
+    throw new Error(localizedError(String(structured.error || `Server tool '${name}' failed.`)));
   }
   return structured;
 }
@@ -260,9 +264,9 @@ async function ensureDocumentLoaded(payload: StructuredPayload): Promise<void> {
     setMcpTrustedRoots(roots);
     setState({ trustedRoots: roots });
   }
-  let doc = normalizeIncomingDocument(payload.document);
-  let filePath = typeof payload.filePath === "string" ? payload.filePath : null;
-  let dirty = Boolean(payload.dirty);
+  const doc = normalizeIncomingDocument(payload.document);
+  const filePath = typeof payload.filePath === "string" ? payload.filePath : null;
+  const dirty = Boolean(payload.dirty);
 
   if (!doc && docId) {
     try {
@@ -423,8 +427,8 @@ async function publishPatchReceiptContext(
   const doc = currentDocGetter?.().doc;
   const docName = doc?.name || "GeneCode";
   const label = status === "applied"
-    ? `GeneCode: 已应用修改 (${docName}${versionId ? ` ${versionId}` : ""})`
-    : `GeneCode: 已取消修改 (${docName})`;
+    ? tr("GeneCode: 已应用修改 ({0}{1})", docName, versionId ? ` ${versionId}` : "")
+    : tr("GeneCode: 已取消修改 ({0})", docName);
   const receiptDocId = activeTabRecord()?.docId ?? bridgeState.docId;
   const text = [
     `[GeneCode Patch ${status === "applied" ? "Applied" : "Rejected"}]`,
@@ -461,7 +465,7 @@ export async function commitMcpPreview(requestId: string, document: SequenceDocu
 
 async function handlePatchOutcomeForMcp(outcome: PatchOutcomePayload): Promise<void> {
   if (!appInstance || !outcome.requestId || outcome.requestId === "unknown") {
-    if (outcome.status === "applied") throw new Error("未连接 GeneCode，无法提交当前预览");
+    if (outcome.status === "applied") throw new Error(tr("未连接 GeneCode，无法提交当前预览"));
     return;
   }
   if (outcome.status === "applied") {
@@ -493,7 +497,7 @@ async function handlePatchOutcomeForMcp(outcome: PatchOutcomePayload): Promise<v
         );
       }
     } catch (error) {
-      throw new Error(`服务器未确认本次修改，请重新读取文档。${String(error)}`);
+      throw new Error(tr("服务器未确认本次修改，请重新读取文档。{0}", String(error)));
     }
   } else if (outcome.status === "rejected") {
     try {
@@ -507,7 +511,7 @@ async function handlePatchOutcomeForMcp(outcome: PatchOutcomePayload): Promise<v
         bridgeState.lastSyncedHash ?? undefined,
       );
     } catch {
-      setState({ error: "拒绝回执未送达，请刷新文档确认状态" });
+      setState({ error: tr("拒绝回执未送达，请刷新文档确认状态") });
     }
   }
 }
@@ -671,7 +675,7 @@ function buildSelectionContext(): {
   const snapshot = currentDocGetter?.();
   const doc = snapshot?.doc;
   if (!doc || !doc.sequence) {
-    return { ok: false, detail: "当前没有已加载的序列。" };
+    return { ok: false, detail: tr("当前没有已加载的序列。") };
   }
   const activeRec = activeTabRecord();
   const resolvedDocId = activeRec?.docId ?? bridgeState.docId;
@@ -744,7 +748,7 @@ export async function clearMcpReference(): Promise<void> {
 
 async function quotePinnedSelection(): Promise<{ ok: boolean; detail: string }> {
   const snap = currentDocGetter?.();
-  if (!snap?.tabId || !snap.doc?.sequence) return { ok: false, detail: "请先打开序列" };
+  if (!snap?.tabId || !snap.doc?.sequence) return { ok: false, detail: tr("请先打开序列") };
   const hash = fingerprintDocument(snap.doc);
   const sameTab = () => {
     const now = currentDocGetter?.();
@@ -756,51 +760,51 @@ async function quotePinnedSelection(): Promise<{ ok: boolean; detail: string }> 
     : null;
   cancelPendingSync();
   return enqueueSync(async () => {
-    if (!sameTab()) throw new Error("文档已切换，请重新引用");
+    if (!sameTab()) throw new Error(tr("文档已切换，请重新引用"));
     await performTabSync({ ...snap, selection, clearSelection: !selection, forceActivate: true });
     const tab = activeTabRecord();
-    if (!tab || !sameTab()) throw new Error("文档已更新，请重新引用");
+    if (!tab || !sameTab()) throw new Error(tr("文档已更新，请重新引用"));
     const result = await callMcpServerTool("app_pin_selection", {
       doc_id: tab.docId, base_hash: tab.lastSyncedHash, selection,
     });
     const reference = result.reference as McpAppState["reference"];
-    if (!reference?.referenceId) throw new Error("未收到引用回执，请重试");
+    if (!reference?.referenceId) throw new Error(tr("未收到引用回执，请重试"));
     setState({ reference, paired: Boolean(result.shared) });
     if (bridgeState.codex) {
-      if (!sameTab() || document.hidden) throw new Error("面板或文档已切换，请重新引用");
+      if (!sameTab() || document.hidden) throw new Error(tr("面板或文档已切换，请重新引用"));
       if (appInstance?.getHostCapabilities()?.updateModelContext) {
         try {
           const response = await appInstance.updateModelContext(codexQuote(reference));
           const updateId = codexUpdateId(response._meta);
           if (updateId) {
             codexDraft = { referenceId: reference.referenceId, updateId };
-            return { ok: true, detail: `Codex 已接收 ${reference.length} bp 选区引用` };
+            return { ok: true, detail: tr("Codex 已接收 {0} bp 选区引用", reference.length) };
           }
         } catch { /* The host may have switched threads or detached the composer. */ }
       }
-      return { ok: false, detail: "选区已固定，Codex 未确认添加。请检查左侧输入框，或要求读取 GeneCode 最新引用。" };
+      return { ok: false, detail: tr("选区已固定，Codex 未确认添加。请检查左侧输入框，或要求读取 GeneCode 最新引用。") };
     }
     if (bridgeState.workBuddy && appInstance?.getHostCapabilities()?.updateModelContext) {
-      if (!sameTab()) throw new Error("文档已切换，请重新引用");
+      if (!sameTab()) throw new Error(tr("文档已切换，请重新引用"));
       try {
         await appInstance.updateModelContext(workBuddyQuote(reference));
-        return { ok: true, detail: `已将 ${reference.length} bp 引用加入 WorkBuddy 草稿` };
+        return { ok: true, detail: tr("已将 {0} bp 引用加入 WorkBuddy 草稿", reference.length) };
       } catch {
-        return { ok: false, detail: "已固定选区，WorkBuddy 未确认接收。可在对话中要求读取 GeneCode 最新引用。" };
+        return { ok: false, detail: tr("已固定选区，WorkBuddy 未确认接收。可在对话中要求读取 GeneCode 最新引用。") };
       }
     }
-    if (result.inDraft) return { ok: true, detail: `已将 ${reference.length} bp 引用加入 DeepSeek 草稿` };
-    return { ok: true, detail: `已固定 ${reference.length} bp · 在${result.shared ? "配对的客户端" : "当前 Agent"} 中问「解读 GeneCode 引用选区」` };
+    if (result.inDraft) return { ok: true, detail: tr("已将 {0} bp 引用加入 DeepSeek 草稿", reference.length) };
+    return { ok: true, detail: tr("已固定 {0} bp · 在{1} 中问「解读 GeneCode 引用选区」", reference.length, result.shared ? tr("配对的客户端") : tr("当前 Agent")) };
   });
 }
 
 /** Attach the current user selection/document summary to the user's next prompt (explicit user action only). */
 export async function sendSelectionToModelContext(): Promise<{ ok: boolean; detail: string }> {
-  if (!appInstance) return { ok: false, detail: "MCP 宿主未连接。" };
+  if (!appInstance) return { ok: false, detail: tr("MCP 宿主未连接。") };
   if (bridgeState.companion || bridgeState.workBuddy || bridgeState.codex) return quotePinnedSelection();
   const caps = appInstance.getHostCapabilities();
   if (!caps?.updateModelContext) {
-    return { ok: false, detail: "当前宿主暂不支持附加上下文。" };
+    return { ok: false, detail: tr("当前宿主暂不支持附加上下文。") };
   }
   const built = buildSelectionContext();
   if (!built.ok) return built;
@@ -819,35 +823,35 @@ export async function sendSelectionToModelContext(): Promise<{ ok: boolean; deta
       } as unknown as { type: "text"; text: string },
     ],
   });
-  return { ok: true, detail: `已附加 ${built.label} 到下一条对话` };
+  return { ok: true, detail: tr("已附加 {0} 到下一条对话", built.label) };
 }
 
 /** Send an explicit one-click molecular design request directly to the owning conversation. */
 export async function askAgentAboutSelection(preset: QuickAskPreset): Promise<{ ok: boolean; detail: string }> {
-  if (!appInstance) return { ok: false, detail: "MCP 宿主未连接。" };
+  if (!appInstance) return { ok: false, detail: tr("MCP 宿主未连接。") };
   const caps = appInstance.getHostCapabilities();
   if (!caps?.message) {
-    return { ok: false, detail: "当前宿主不支持从侧栏直接发消息，请改用「引用选区」。" };
+    return { ok: false, detail: tr("当前宿主不支持从侧栏直接发消息，请改用「引用选区」。") };
   }
   const built = buildSelectionContext();
   if (!built.ok) return built;
 
   const targetPhrase = built.hasSel
-    ? `「${built.doc.name}」的当前选区 ${built.rangeLabel}`
+    ? tr("「{0}」的当前选区 {1}", built.doc.name, built.rangeLabel)
     : `「${built.doc.name}」（${built.doc.sequence.length} bp）`;
 
   const prompts: Record<QuickAskPreset, string> = {
-    explain: `请帮我分析 GeneCode 中 ${targetPhrase} 的关键序列特征、阅读框/调控元件和常见克隆位点，如有需要可以直接用 genecode_view 高亮重点区间。\n\n${built.text}`,
-    pcr: `请用 GeneCode 确定性设计引擎为 ${targetPhrase} 设计 PCR 扩增引物（核验 Tm 和产物长度），并用 genecode_view 的 add_primer 把推荐引物直接标注在当前序列图谱上。\n\n${built.text}`,
-    mutagenesis: `请基于 GeneCode 中 ${targetPhrase} 提出定点突变或酶切位点改造建议，确认坐标后用 genecode_propose_patch 推送补丁到 GeneCode 侧栏供我预览确认。\n\n${built.text}`,
-    sgrna: `请用 GeneCode 确定性设计引擎在 ${targetPhrase} 内设计高分 CRISPR sgRNA 靶点并检查脱靶，并用 genecode_view 高亮排名第一的靶点位置。\n\n${built.text}`,
+    explain: tr("请帮我分析 GeneCode 中 {0} 的关键序列特征、阅读框/调控元件和常见克隆位点，如有需要可以直接用 genecode_view 高亮重点区间。\n\n{1}", targetPhrase, built.text),
+    pcr: tr("请用 GeneCode 确定性设计引擎为 {0} 设计 PCR 扩增引物（核验 Tm 和产物长度），并用 genecode_view 的 add_primer 把推荐引物直接标注在当前序列图谱上。\n\n{1}", targetPhrase, built.text),
+    mutagenesis: tr("请基于 GeneCode 中 {0} 提出定点突变或酶切位点改造建议，确认坐标后用 genecode_propose_patch 推送补丁到 GeneCode 侧栏供我预览确认。\n\n{1}", targetPhrase, built.text),
+    sgrna: tr("请用 GeneCode 确定性设计引擎在 {0} 内设计高分 CRISPR sgRNA 靶点并检查脱靶，并用 genecode_view 高亮排名第一的靶点位置。\n\n{1}", targetPhrase, built.text),
   };
 
   await appInstance.sendMessage({
     role: "user",
     content: [{ type: "text", text: prompts[preset] }],
   });
-  return { ok: true, detail: "已发送到左侧对话" };
+  return { ok: true, detail: tr("已发送到左侧对话") };
 }
 
 /** App-only helpers for file open/save and primer Tm via MCP server tools. */
@@ -876,7 +880,7 @@ export async function mcpSaveCurrentDocument(options?: {
   overwrite?: boolean;
 }): Promise<{ path: string; format: string; bytes: number }> {
   const snap = currentDocGetter?.();
-  if (!snap?.doc?.sequence || !snap.tabId) throw new Error("当前标签没有可保存的文档");
+  if (!snap?.doc?.sequence || !snap.tabId) throw new Error(tr("当前标签没有可保存的文档"));
   const { tabId, doc, filePath } = snap;
   const signature = coreDocSignature(doc);
   const stillCurrent = () => {
@@ -884,11 +888,11 @@ export async function mcpSaveCurrentDocument(options?: {
     return live?.tabId === tabId && live.doc && coreDocSignature(live.doc) === signature;
   };
   const target = await enqueueSync(async () => {
-    if (!stillCurrent()) throw new Error("文档已切换，请确认后再保存");
+    if (!stillCurrent()) throw new Error(tr("文档已切换，请确认后再保存"));
     const synced = await performTabSync({ tabId, doc, filePath, forceActivate: true, summary: "Pre-save sync" });
     const record = tabToDoc.get(tabId);
     if (!synced || !stillCurrent() || !record || record.lastSyncedCoreSignature !== signature) {
-      throw new Error("文档已更新，请核对版本后再保存");
+      throw new Error(tr("文档已更新，请核对版本后再保存"));
     }
     return record;
   });
@@ -900,7 +904,7 @@ export async function mcpSaveCurrentDocument(options?: {
     allow_lossy: Boolean(options?.allowLossy),
     overwrite: Boolean(options?.overwrite),
   });
-  if (!stillCurrent()) throw new Error("已保存此前的版本，当前文档仍有未保存的更改");
+  if (!stillCurrent()) throw new Error(tr("已保存此前的版本，当前文档仍有未保存的更改"));
   return {
     path: String(res.path || ""),
     format: String(res.format || "genbank"),
@@ -944,7 +948,7 @@ export function ensureMcpAppConnected(): Promise<App | null> {
 
   setState({ connecting: true, error: null });
   connectPromise = (async () => {
-    const app = new App({ name: "GeneCode", version: "0.2.8" }, {});
+    const app = new App({ name: "GeneCode", version }, {});
     // Register ALL handlers BEFORE connect() so initial tool input/result is never missed.
     app.ontoolinput = () => {
       // Tool execution started; keep current UI responsive
@@ -963,6 +967,7 @@ export function ensureMcpAppConnected(): Promise<App | null> {
       await app.connect();
       appInstance = app;
       applyHostContext(app.getHostContext());
+      void connectLanguage(args => callMcpServerTool("app_language", args));
       const caps = app.getHostCapabilities();
       const workBuddy = isWorkBuddyHost(app.getHostVersion()?.name);
       const codex = isCodexPanel();

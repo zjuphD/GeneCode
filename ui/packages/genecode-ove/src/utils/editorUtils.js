@@ -1,5 +1,6 @@
 import { getRangeLength, getSequenceWithinRange } from "@teselagen/range-utils";
 import React from "react";
+import { currentLanguage } from "../../../../src/i18n/language";
 import { divideBy3 } from "./proteinUtils";
 import {
   getInsertBetweenVals,
@@ -12,6 +13,7 @@ import { normalizePositionByRangeLength } from "@teselagen/range-utils";
 import { filter } from "lodash-es";
 
 export function getSelectionMessage({
+  zh = currentLanguage() === "zh",
   caretPosition = -1,
   selectionLayer = { start: -1, end: -1 },
   customTitle,
@@ -32,6 +34,11 @@ export function getSelectionMessage({
         getSequenceWithinRange(_selectionLayer, sequenceData.sequence)
       ).toFixed(numDecimalDigits);
     const seqLen = divideBy3(length, isProtein);
+    if (!customTitle && !isProtein) {
+      const range = `${_selectionLayer.start + 1}–${_selectionLayer.end + 1}`;
+      return (zh ? `已选 ${seqLen} bp（${range}）` : `Selected ${seqLen} bp (${range})`) +
+        (showGCContent ? ` (${GCContent(GCDecimalDigits)}% GC)` : "");
+    }
     return `${customTitle || "Selecting"} ${seqLen} ${
       (isProtein ? `${showAminoAcidUnitAsCodon ? "codon" : "AA"}` : "bp") +
       (seqLen === 1 ? "" : "s")
@@ -47,6 +54,7 @@ export function getSelectionMessage({
       _selectionLayer,
       sequenceLength
     );
+    if (zh && !isProtein) return `光标位于 ${insertBetween[0]} 与 ${insertBetween[1]} 之间`;
     return (
       `Caret Between ` +
       (isProtein
@@ -57,7 +65,7 @@ export function getSelectionMessage({
         : `Bases ${insertBetween[0]} and ${insertBetween[1]}`)
     );
   } else {
-    return "No Selection";
+    return zh ? "未选择" : "No selection";
   }
 }
 

@@ -19,6 +19,9 @@ GeneCode changes in this scaffold:
 * src/createVectorEditor/makeStore.js
 * src/index.js
 * src/Editor/index.js
+* src/StatusBar/index.js
+* src/useChineseUI.js
+* src/utils/editorUtils.js
 * src/RowItem/Sequence.js
 * src/genecode/SequencePanel/SequencePanel.jsx
 * src/genecode/SequencePanel/layout.js

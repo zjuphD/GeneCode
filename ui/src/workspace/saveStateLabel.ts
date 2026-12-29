@@ -1,3 +1,4 @@
+import { tr } from "../i18n/messages";
 /**
  * Top-bar save chip (GeneCode 2026-10-22, F8). It only describes the relation between the
  * open sequence and its file; autosave to this browser is not promised as "saved".
@@ -13,7 +14,7 @@ export interface SaveStateChipInput {
 }
 
 export function saveStateChipLabel(state: SaveStateChipInput): string {
-  if (state.hasError) return "自动保存失败";
-  if (state.filePath === null) return "还没保存成文件";
-  return state.isDirty ? "有改动未写入文件" : "已写入文件";
+  if (state.hasError) return tr("自动保存失败");
+  if (state.filePath === null) return tr("还没保存成文件");
+  return state.isDirty ? tr("有改动未写入文件") : tr("已写入文件");
 }

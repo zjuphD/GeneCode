@@ -76,6 +76,7 @@ def main(archive: Path, checksum: Path | None = None) -> None:
         tbl = tomllib.loads(codex.read_text(encoding="utf-8"))["mcp_servers"]
         assert tbl["other"]["command"] == "keep-this"
         entry = tbl["genecode"]
+        assert "app_language" in entry["enabled_tools"]
         assert "--codex-app" in entry["args"] and Path(entry["command"]).is_file()
         assert not (codex.parent / "hooks.json").exists() and not (home / ".dsh").exists()
         backup, = state.glob("config-backup-*")

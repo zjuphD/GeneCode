@@ -7,6 +7,7 @@
  * says why. Apply and cancel call `claim()` first, so the document change they cause is not mistaken
  * for an expiry. A proposal replaced by a newer one is rejected as superseded.
  */
+import { tr } from "../i18n/messages";
 import { useEffect, useState } from "react";
 import type { PatchPreview } from "../agent/patchTypes";
 
@@ -53,7 +54,7 @@ export function createPatchReceiptLedger(deliver: PatchReceiptSender): PatchRece
     incoming(requestId) {
       for (const other of [...open]) {
         if (other === requestId) continue;
-        finish({ requestId: other, status: "rejected", detail: PATCH_SUPERSEDED_DETAIL, errors: [] });
+        finish({ requestId: other, status: "rejected", detail: tr(PATCH_SUPERSEDED_DETAIL), errors: [] });
       }
     },
     send(outcome) {
@@ -94,7 +95,7 @@ export function usePatchReceiptLedger(options: {
   const [ledger] = useState(() => createPatchReceiptLedger(send));
   useEffect(() => {
     if (pendingPreview !== null) return;
-    if (ledger.expire(PATCH_EXPIRED_DETAIL) > 0) setStatus(PATCH_EXPIRED_STATUS, "error");
+    if (ledger.expire(tr(PATCH_EXPIRED_DETAIL)) > 0) setStatus(tr(PATCH_EXPIRED_STATUS), "error");
   }, [pendingPreview, ledger, setStatus]);
   return ledger;
 }

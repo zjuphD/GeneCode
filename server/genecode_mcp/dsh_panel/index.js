@@ -86,7 +86,14 @@ export function apply(ctx, config) {
           return Response.json({ id: intent && Date.now() - intent.time < 30000 ? intent.id : null }, { headers });
         }
         if (data.action === "bundle") {
-          const html = await readFile(new URL("../ui_dist/app.html", import.meta.url));
+          // Use the same native preference as the other hosts before the iframe paints.
+          let html = await readFile(new URL("../ui_dist/app.html", import.meta.url), "utf8");
+          const state = await worker.call({ name: "app_language", arguments: {} });
+          const { preference, system } = state.structuredContent ?? {};
+          if (["system", "en", "zh"].includes(preference)) {
+            const os = ["zh", "en"].includes(system) ? system : "";
+            html = html.replace("<head>", `<head><meta name="genecode-language" content="${preference}" data-system="${os}">`);
+          }
           return new Response(html, { headers: { ...headers, "Content-Type": "text/plain; charset=utf-8" } });
         }
         if (data.action === "call") return Response.json(await worker.call(data), { headers });

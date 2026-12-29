@@ -1,4 +1,5 @@
 /* eslint-disable react-refresh/only-export-components -- entry mounts the themed shell; nothing to export */
+import { initializeLanguage } from "./i18n/language";
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { CssBaseline, ThemeProvider } from "@mui/material";
@@ -49,6 +50,8 @@ function ThemedShell() {
     </ThemeProvider>
   );
 }
+
+initializeLanguage();
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>

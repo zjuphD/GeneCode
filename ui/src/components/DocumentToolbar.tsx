@@ -4,6 +4,7 @@
  * Compact workbench commands, using the same icon system as Agent.
  */
 
+import { tr } from "../i18n/messages";
 import { Chip, Tooltip } from "@mui/material";
 import { FilePlus2, FolderOpen, Import, Redo2, Save, SaveAll, TriangleAlert, Undo2 } from "lucide-react";
 import type { ReactNode } from "react";
@@ -63,38 +64,38 @@ function DocumentToolbar({
   canRedo,
   tools,
 }: DocumentToolbarProps) {
-  return (      <div className="doc-toolbar" aria-label="文档工具栏">
+  return (      <div className="doc-toolbar" aria-label={tr("文档工具栏")}>
       <div className="doc-toolbar__group">
         <button
           type="button"
           className="doc-toolbar__btn"
           onClick={onNew}
-          title="新建序列"
-          aria-label="新建序列"
+          title={tr("新建序列")}
+          data-action="new" aria-label={tr("新建序列")}
         >
           <FilePlus2 aria-hidden="true" />
-          <span>新建</span>
+          <span>{tr("新建")}</span>
         </button>
         <button
           type="button"
           className="doc-toolbar__btn"
           onClick={onOpen}
-          title={`打开文件 (${MOD_KEY}+O)`}
-          aria-label={`打开文件 (${MOD_KEY}+O)`}
+          title={tr("打开文件 ({0}+O)", MOD_KEY)}
+          aria-label={tr("打开文件 ({0}+O)", MOD_KEY)}
         >
           <FolderOpen aria-hidden="true" />
-          <span>打开</span>
+          <span>{tr("打开")}</span>
         </button>
         {onImport && (
           <button
             type="button"
             className="doc-toolbar__btn"
             onClick={onImport}
-            title="导入一个或多个 FASTA 记录"
-            aria-label="导入一个或多个 FASTA 记录"
+            title={tr("导入一个或多个 FASTA 记录")}
+            data-action="import" aria-label={tr("导入一个或多个 FASTA 记录")}
           >
             <Import aria-hidden="true" />
-            <span>导入</span>
+            <span>{tr("导入")}</span>
           </button>
         )}
       </div>
@@ -107,22 +108,22 @@ function DocumentToolbar({
               className="doc-toolbar__btn"
               onClick={onUndo}
               disabled={!canUndo}
-              title={`撤销 (${MOD_KEY}+Z)`}
-              aria-label={`撤销 (${MOD_KEY}+Z)`}
+              title={tr("撤销 ({0}+Z)", MOD_KEY)}
+              data-action="undo" aria-label={tr("撤销 ({0}+Z)", MOD_KEY)}
             >
               <Undo2 aria-hidden="true" />
-              <span>撤销</span>
+              <span>{tr("撤销")}</span>
             </button>
             <button
               type="button"
               className="doc-toolbar__btn"
               onClick={onRedo}
               disabled={!canRedo}
-              title={`重做 (${MOD_KEY}+Shift+Z)`}
-              aria-label={`重做 (${MOD_KEY}+Shift+Z)`}
+              title={tr("重做 ({0}+Shift+Z)", MOD_KEY)}
+              data-action="redo" aria-label={tr("重做 ({0}+Shift+Z)", MOD_KEY)}
             >
               <Redo2 aria-hidden="true" />
-              <span>重做</span>
+              <span>{tr("重做")}</span>
             </button>
           </div>
         </>
@@ -133,21 +134,21 @@ function DocumentToolbar({
           type="button"
           className="doc-toolbar__btn doc-toolbar__btn--save"
           onClick={onSave}
-          title={`保存文件 (${MOD_KEY}+S)`}
-          aria-label={`保存文件 (${MOD_KEY}+S)`}
+          title={tr("保存文件 ({0}+S)", MOD_KEY)}
+          aria-label={tr("保存文件 ({0}+S)", MOD_KEY)}
         >
           <Save aria-hidden="true" />
-          <span>保存</span>
+          <span>{tr("保存")}</span>
         </button>
         <button
           type="button"
           className="doc-toolbar__btn"
           onClick={onSaveAs}
-          title={`文件另存为 (${MOD_KEY}+Shift+S)`}
-          aria-label={`文件另存为 (${MOD_KEY}+Shift+S)`}
+          title={tr("文件另存为 ({0}+Shift+S)", MOD_KEY)}
+          aria-label={tr("文件另存为 ({0}+Shift+S)", MOD_KEY)}
         >
           <SaveAll aria-hidden="true" />
-          <span>另存为</span>
+          <span>{tr("另存为")}</span>
         </button>
       </div>
       {tools && (
@@ -159,24 +160,24 @@ function DocumentToolbar({
 
       <div className="doc-toolbar__spacer" />
 
-      <div className="doc-toolbar__metadata" role="group" aria-label="序列元信息">
+      <div className="doc-toolbar__metadata" role="group" aria-label={tr("序列元信息")}>
         {sequenceLength > LARGE_SEQUENCE_BP && (
-          <Tooltip title={`当前序列 ${sequenceLength.toLocaleString()} bp，超出推荐支持上限（${LARGE_SEQUENCE_BP.toLocaleString()} bp）。大序列的图谱渲染与编辑响应会明显变慢，建议拆分或精简特征。`}>
+          <Tooltip title={tr("当前序列 {0} bp，超出推荐支持上限（{1} bp）。大序列的图谱渲染与编辑响应会明显变慢，建议拆分或精简特征。", sequenceLength.toLocaleString(), LARGE_SEQUENCE_BP.toLocaleString())}>
             <Chip
               size="small"
               variant="outlined"
               className="doc-toolbar__chip doc-toolbar__chip--large-seq"
               icon={<TriangleAlert aria-hidden="true" />}
               label={`${sequenceLength.toLocaleString()} bp (DNA)`}
-              aria-label={`当前序列 ${sequenceLength.toLocaleString()} bp，超出推荐支持上限（${LARGE_SEQUENCE_BP.toLocaleString()} bp）。大序列的图谱渲染与编辑响应会明显变慢，建议拆分或精简特征。`}
+              aria-label={tr("当前序列 {0} bp，超出推荐支持上限（{1} bp）。大序列的图谱渲染与编辑响应会明显变慢，建议拆分或精简特征。", sequenceLength.toLocaleString(), LARGE_SEQUENCE_BP.toLocaleString())}
             />
           </Tooltip>
         )}
         {sequenceLength <= LARGE_SEQUENCE_BP && (
           <Chip size="small" variant="outlined" className="doc-toolbar__chip" label={`${sequenceLength.toLocaleString()} bp (DNA)`} />
         )}
-        <Chip size="small" variant="outlined" className="doc-toolbar__chip" label={circular ? "环状" : "线性"} />
-        <Chip size="small" variant="outlined" className="doc-toolbar__chip" label={`${featureCount} 个特征`} />
+        <Chip size="small" variant="outlined" className="doc-toolbar__chip" label={circular ? tr("环状") : tr("线性")} />
+        <Chip size="small" variant="outlined" className="doc-toolbar__chip" label={tr("{0} 个特征", featureCount)} />
       </div>
 
       {status && (

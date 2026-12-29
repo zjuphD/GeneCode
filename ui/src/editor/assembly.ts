@@ -15,6 +15,7 @@
  * The engine is a pure function: no IO, no store, fully unit-testable.
  */
 
+import { tr } from "../i18n/messages";
 import type {
   SequenceDocument,
   SequenceFeature,
@@ -332,10 +333,10 @@ export function simulateGibson(
   const checks: AssemblyCheck[] = [];
   const insertSequence = normalize(insert.sequence);
   if (!vector.sequence || !VALID_BASES.test(vector.sequence.toUpperCase())) {
-    errors.push("载体序列为空或包含不支持的字符。");
+    errors.push(tr("载体序列为空或包含不支持的字符。"));
   }
   if (!Number.isInteger(insertAt) || insertAt < 0 || insertAt > vector.sequence.length) {
-    errors.push("插入位置必须是载体范围内的整数坐标。");
+    errors.push(tr("插入位置必须是载体范围内的整数坐标。"));
   }
   if (!insertSequence) errors.push("Add an insert sequence to assemble.");
   if (!VALID_BASES.test(insertSequence)) {
@@ -348,9 +349,9 @@ export function simulateGibson(
   const leftArm = normalize(arms.leftArm ?? "");
   const rightArm = normalize(arms.rightArm ?? "");
   for (const [label, raw, normalized] of [
-    ["左", arms.leftArm, leftArm], ["右", arms.rightArm, rightArm],
+    [tr("左"), arms.leftArm, leftArm], [tr("右"), arms.rightArm, rightArm],
   ]) {
-    if (raw?.trim() && !normalized) errors.push(`${label}同源臂未包含有效 DNA 碱基。`);
+    if (raw?.trim() && !normalized) errors.push(tr("{0}同源臂未包含有效 DNA 碱基。", label));
   }
 
   // Auto arms match the vector bases adjacent to the insertion junction: the
@@ -370,36 +371,36 @@ export function simulateGibson(
 
   const armChecks = (side: "left" | "right", arm: string, custom: string) => {
     const key = side;
-    const label = side === "left" ? "左" : "右";
+    const label = side === "left" ? tr("左") : tr("右");
     if (!arm) return;
     if (!/^[ACGT]+$/.test(arm)) {
-      const detail = `${label}同源臂含有非 A/C/G/T 碱基，无法验证与载体的精确匹配。`;
-      checks.push({ key: `${key}-bases`, label: `${label}同源臂序列`, status: "failed", detail });
+      const detail = tr("{0}同源臂含有非 A/C/G/T 碱基，无法验证与载体的精确匹配。", label);
+      checks.push({ key: `${key}-bases`, label: tr("{0}同源臂序列", label), status: "failed", detail });
       errors.push(detail);
       return;
     }
     if (arm.length < GIBSON_ARM_MIN) {
       checks.push({
         key: `${key}-short`,
-        label: `${label}同源臂偏短`,
+        label: tr("{0}同源臂偏短", label),
         status: "warning",
-        detail: `${arm.length} bp；当前模拟建议至少 ${GIBSON_ARM_MIN} bp，请结合实验条件复核。`,
+        detail: tr("{0} bp；当前模拟建议至少 {1} bp，请结合实验条件复核。", arm.length, GIBSON_ARM_MIN),
       });
     } else if (arm.length < GIBSON_ARM_TARGET_MIN || arm.length > GIBSON_ARM_TARGET_MAX) {
       checks.push({
         key: `${key}-range`,
-        label: `${label}同源臂长度`,
+        label: tr("{0}同源臂长度", label),
         status: "warning",
-        detail: `${arm.length} bp；当前模拟建议范围为 ${GIBSON_ARM_TARGET_MIN}–${GIBSON_ARM_TARGET_MAX} bp。`,
+        detail: tr("{0} bp；当前模拟建议范围为 {1}–{2} bp。", arm.length, GIBSON_ARM_TARGET_MIN, GIBSON_ARM_TARGET_MAX),
       });
     }
     const gc = gcPercent(arm);
     if (gc < 40 || gc > 60) {
       checks.push({
         key: `${key}-gc`,
-        label: `${label}同源臂 GC 含量`,
+        label: tr("{0}同源臂 GC 含量", label),
         status: "warning",
-        detail: `GC ${gc.toFixed(1)}%，超出当前模拟建议的 40–60% 范围。`,
+        detail: tr("GC {0}%，超出当前模拟建议的 40–60% 范围。", gc.toFixed(1)),
       });
     }
     if (custom) {
@@ -414,11 +415,11 @@ export function simulateGibson(
       // junction. Each custom arm must match its own side in top-strand order.
       const matches = (side === "left" ? before : after) === arm;
       const detail = matches
-        ? `${label}同源臂与插入位置${side === "left" ? "上游" : "下游"}的载体序列一致。`
-        : `${label}同源臂与对应载体末端不匹配，请修正序列或使用自动同源臂。`;
+        ? tr("{0}同源臂与插入位置{1}的载体序列一致。", label, side === "left" ? tr("上游") : tr("下游"))
+        : tr("{0}同源臂与对应载体末端不匹配，请修正序列或使用自动同源臂。", label);
       checks.push({
         key: `${key}-match`,
-        label: `${label}同源臂与载体末端匹配`,
+        label: tr("{0}同源臂与载体末端匹配", label),
         status: matches ? "passed" : "failed",
         detail,
       });
@@ -467,13 +468,13 @@ export function simulateGibson(
     junctions: [
       {
         side: "left",
-        label: "载体 → 插入片段",
+        label: tr("载体 → 插入片段"),
         overlap: leftOverlap,
         assembledPreview: buildJunctionPreview(constructSequence, insertStart, insertStart + insertSequence.length, "left", leftOverlap),
       },
       {
         side: "right",
-        label: "插入片段 → 载体",
+        label: tr("插入片段 → 载体"),
         overlap: rightOverlap,
         assembledPreview: buildJunctionPreview(constructSequence, insertStart, insertStart + insertSequence.length, "right", rightOverlap, vector.circular),
       },

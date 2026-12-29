@@ -1,3 +1,4 @@
+import { tr } from "../i18n/messages";
 /** The deadline detects an absent host; it never times a human file choice. */
 export function requestNativeFilePath(
   mode: "open" | "save",
@@ -41,14 +42,14 @@ export function requestNativeFilePath(
       if (typeof message.error === "string" && message.error !== "") return fail(new Error(message.error));
       if (message.path === null) return finish(null);
       if (typeof message.path === "string" && message.path !== "") return finish(message.path);
-      fail(new Error("原生文件选择器返回了无效结果，请重新选择文件。"));
+      fail(new Error(tr("原生文件选择器返回了无效结果，请重新选择文件。")));
     };
     window.addEventListener("message", onMessage);
     timer = window.setTimeout(() => finish(undefined), 12_000);
     try {
       host.postMessage({ type: "genecode:request-path", requestId, mode, defaultName }, "*");
     } catch (error) {
-      fail(error instanceof Error ? error : new Error("无法联系原生文件选择器。"));
+      fail(error instanceof Error ? error : new Error(tr("无法联系原生文件选择器。")));
     }
   });
 }

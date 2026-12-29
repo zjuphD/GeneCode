@@ -21,7 +21,8 @@ def test_workbuddy_app_and_shared_quote(tmp_path, monkeypatch):
         tools = {t.name: t.meta or {} for t in asyncio.run(host.list_tools())}
         assert sum(k.startswith("genecode_") for k in tools) == 7
         private = [meta for k, meta in tools.items() if k.startswith("app_")]
-        assert len(private) == 13 and all(m["ui"]["visibility"] == ["app"] for m in private)
+        assert "app_language" in tools
+        assert len(private) == 14 and all(m["ui"]["visibility"] == ["app"] for m in private)
         assert tools["genecode_open"]["workbuddy"] == {"ui": {"launchSurface": "panel"}}
         assert tools["genecode_open"]["ui"]["resourceUri"] == APP_URI
         opened = asyncio.run(host.call_tool("genecode_open", {"sequence": "ACGT" * 100}))

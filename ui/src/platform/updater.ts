@@ -2,6 +2,9 @@
  * Updater shim for standalone web / MCP App builds (desktop Tauri shell removed).
  */
 
+import { version } from "../../package.json";
+import { tr } from "../i18n/messages";
+
 export function isTauriRuntime(): boolean {
   return false;
 }
@@ -34,23 +37,21 @@ export async function isUpdaterConfigured(): Promise<boolean> {
 }
 
 export async function getAppVersion(): Promise<string | null> {
-  return "0.2.0";
+  return version;
 }
 
-export async function checkForUpdates(_timeoutMs = 10_000): Promise<UpdateCheckResult> {
+export const checkForUpdates: (timeoutMs?: number) => Promise<UpdateCheckResult> = async () => {
   return {
     kind: "unavailable",
     reason: "not-desktop",
-    message: "GeneCode MCP App updates are managed through your package manager or plugin host.",
+    message: tr("请通过安装包或插件宿主更新 GeneCode。"),
   };
-}
+};
 
-export async function downloadAndInstall(
-  _update: AvailableUpdate,
-  _onProgress: (progress: UpdateProgress) => void,
-): Promise<void> {
-  return;
-}
+export const downloadAndInstall: (
+  update: AvailableUpdate,
+  onProgress: (progress: UpdateProgress) => void,
+) => Promise<void> = async () => undefined;
 
 export function formatBytes(bytes?: number): string {
   if (!bytes || bytes <= 0) return "";

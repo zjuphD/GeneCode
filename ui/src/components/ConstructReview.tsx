@@ -1,34 +1,35 @@
+import { tr } from "../i18n/messages";
 import type { ResultCandidate } from "../agent/resultTypes";
 import { getConstructReview } from "./constructReviewModel";
 import type { BackboneLinearization, ExpectedConstruct, ReviewStatus } from "./constructReviewModel";
 
 const STATUS_TEXT: Record<ReviewStatus, string> = {
-  passed: "可进入确认",
-  review: "需要复核",
-  blocked: "暂不可执行",
+  get passed() { return tr("可进入确认"); },
+  get review() { return tr("需要复核"); },
+  get blocked() { return tr("暂不可执行"); },
 };
 
 const CHECK_TEXT: Record<ReviewStatus, string> = {
-  passed: "通过",
-  review: "复核",
-  blocked: "阻断",
+  get passed() { return tr("通过"); },
+  get review() { return tr("复核"); },
+  get blocked() { return tr("阻断"); },
 };
 
 function editDescription(expected: ExpectedConstruct): string {
   if (!expected.available || expected.editStart === null || expected.editEnd === null) {
-    return "仅生成 junction，尚无精确载体编辑坐标";
+    return tr("仅生成 junction，尚无精确载体编辑坐标");
   }
   if (expected.editMode === "replace") {
-    return `替换 [${expected.editStart}, ${expected.editEnd})`;
+    return tr("替换 [{0}, {1})", expected.editStart, expected.editEnd);
   }
-  return `插入位置 ${expected.editStart}`;
+  return tr("插入位置 {0}", expected.editStart);
 }
 
 function bindingDescription(binding: Record<string, unknown>): string {
   const start = typeof binding.start === "number" ? binding.start : null;
   const end = typeof binding.end === "number" ? binding.end : null;
-  if (start === null || end === null) return "载体边界区域";
-  return `载体 [${start}, ${end})${binding.wrapsOrigin === true ? " · 跨原点" : ""}`;
+  if (start === null || end === null) return tr("载体边界区域");
+  return tr("载体 [{0}, {1}){2}", start, end, binding.wrapsOrigin === true ? tr(" · 跨原点") : "");
 }
 
 function BackbonePrimer({ label, primer, tm, gc, binding }: {
@@ -52,14 +53,14 @@ function BackbonePrimer({ label, primer, tm, gc, binding }: {
 
 function BackboneLinearizationCard({ model }: { model: BackboneLinearization }) {
   const statusLabel = model.available
-    ? (model.status === "review" ? "已生成 · 需复核" : "已生成")
+    ? (model.status === "review" ? tr("已生成 · 需复核") : tr("已生成"))
     : STATUS_TEXT[model.status];
   return (
-    <section className="agent-backbone-linearization" aria-label="载体线性化引物">
+    <section className="agent-backbone-linearization" aria-label={tr("载体线性化引物")}>
       <div className="agent-backbone-linearization__header">
         <div>
-          <strong>载体线性化</strong>
-          <span>inverse PCR · 骨架</span>
+          <strong>{tr("载体线性化")}</strong>
+          <span>{tr("inverse PCR · 骨架")}</span>
         </div>
         <span className={`agent-construct-review__status agent-construct-review__status--${model.status}`}>
           {statusLabel}
@@ -69,19 +70,19 @@ function BackboneLinearizationCard({ model }: { model: BackboneLinearization }) 
         <>
           <div className="agent-backbone-linearization__facts">
             <span>{model.ampliconLength?.toLocaleString() ?? "-"} bp backbone</span>
-            <span>{model.vectorTopology || "circular"} · 去除 {model.removedLength ?? "-"} bp</span>
-            <span>编辑 [{model.editStart ?? "-"}, {model.editEnd ?? "-"})</span>
+            <span>{model.vectorTopology || "circular"} {tr("· 去除")} {model.removedLength ?? "-"} bp</span>
+            <span>{tr("编辑 [")}{model.editStart ?? "-"}, {model.editEnd ?? "-"})</span>
           </div>
           <div className="agent-backbone-linearization__primers">
             <BackbonePrimer
-              label="骨架正向引物"
+              label={tr("骨架正向引物")}
               primer={model.forwardPrimer}
               tm={model.tmForward}
               gc={model.gcForward}
               binding={model.forwardBinding}
             />
             <BackbonePrimer
-              label="骨架反向引物"
+              label={tr("骨架反向引物")}
               primer={model.reversePrimer}
               tm={model.tmReverse}
               gc={model.gcReverse}
@@ -96,7 +97,7 @@ function BackboneLinearizationCard({ model }: { model: BackboneLinearization }) 
         </>
       ) : (
         <p className="agent-backbone-linearization__reason">
-          {model.reason || "当前没有可用的 backbone 线性化引物。"}
+          {model.reason || tr("当前没有可用的 backbone 线性化引物。")}
         </p>
       )}
     </section>
@@ -108,11 +109,11 @@ export function ConstructReview({ candidate }: { candidate: ResultCandidate }) {
   if (!model) return null;
 
   return (
-    <section className="agent-construct-review" aria-label="预期构建体复核">
+    <section className="agent-construct-review" aria-label={tr("预期构建体复核")}>
       <div className="agent-construct-review__header">
         <div>
-          <strong>预期构建体</strong>
-          <span>{model.method === "golden_gate" ? "Golden Gate 组装复核" : "Gibson 组装复核"}</span>
+          <strong>{tr("预期构建体")}</strong>
+          <span>{model.method === "golden_gate" ? tr("Golden Gate 组装复核") : tr("Gibson 组装复核")}</span>
         </div>
         <span className={`agent-construct-review__status agent-construct-review__status--${model.status}`}>
           {STATUS_TEXT[model.status]}
@@ -122,13 +123,13 @@ export function ConstructReview({ candidate }: { candidate: ResultCandidate }) {
       {model.summary && <p className="agent-construct-review__summary">{model.summary}</p>}
 
       <details className="agent-disclosure agent-construct-review__expanded">
-      <summary>连接位点与载体引物</summary>
+      <summary>{tr("连接位点与载体引物")}</summary>
 
       <div className="agent-construct-review__facts">
-        {model.fragmentCount > 1 && <span>{model.fragmentCount} 个片段 · {model.fragmentCount * 2} 条引物</span>}
-        {model.insertLength !== null && <span>插入片段 {model.insertLength.toLocaleString()} bp</span>}
+        {model.fragmentCount > 1 && <span>{model.fragmentCount} {tr("个片段 ·")} {model.fragmentCount * 2} {tr("条引物")}</span>}
+        {model.insertLength !== null && <span>{tr("插入片段")} {model.insertLength.toLocaleString()} bp</span>}
         {model.expectedConstruct.length !== null && (
-          <span>构建体 {model.expectedConstruct.length.toLocaleString()} bp</span>
+          <span>{tr("构建体")} {model.expectedConstruct.length.toLocaleString()} bp</span>
         )}
         <span>{editDescription(model.expectedConstruct)}</span>
       </div>
@@ -138,12 +139,12 @@ export function ConstructReview({ candidate }: { candidate: ResultCandidate }) {
           <div className="agent-junction-review" key={junction.side || junction.label}>
             <div className="agent-junction-review__label">
               <strong>{junction.label}</strong>
-              <span>{junction.overlap.length} bp {model.method === "golden_gate" ? "突出端" : "重叠"}</span>
+              <span>{junction.overlap.length} bp {model.method === "golden_gate" ? tr("突出端") : tr("重叠")}</span>
             </div>
             <code>{junction.assembledPreview}</code>
             <div className="agent-junction-review__legend">
-              <span>载体边界</span>
-              <span>插入片段边界</span>
+              <span>{tr("载体边界")}</span>
+              <span>{tr("插入片段边界")}</span>
             </div>
           </div>
         ))}
@@ -155,7 +156,7 @@ export function ConstructReview({ candidate }: { candidate: ResultCandidate }) {
       </details>
 
       <details className="agent-construct-review__details">
-        <summary>查看引物结构与自动检查</summary>
+        <summary>{tr("查看引物结构与自动检查")}</summary>
         <div className="agent-primer-architecture">
           {model.primers.map((primer) => (
             <div key={primer.name}>
@@ -164,7 +165,7 @@ export function ConstructReview({ candidate }: { candidate: ResultCandidate }) {
               <code><i>{primer.tail}</i>{primer.core}</code>
             </div>
           ))}
-          <p><i>有色段</i>是 5′ assembly tail；后半段是实际结合 insert 的 3′ PCR core。</p>
+          <p><i>{tr("有色段")}</i>{tr("是 5′ assembly tail；后半段是实际结合 insert 的 3′ PCR core。")}</p>
         </div>
         <div className="agent-construct-checks">
           {model.checks.map((check) => (
@@ -181,7 +182,7 @@ export function ConstructReview({ candidate }: { candidate: ResultCandidate }) {
         </div>
         {model.expectedConstruct.sequenceDigest && (
           <div className="agent-construct-review__digest">
-            预期构建体校验和 <code>{model.expectedConstruct.sequenceDigest}</code>
+            {tr("预期构建体校验和")} <code>{model.expectedConstruct.sequenceDigest}</code>
           </div>
         )}
       </details>

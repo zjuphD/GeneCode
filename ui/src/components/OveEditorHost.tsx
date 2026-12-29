@@ -1,3 +1,4 @@
+import { tr } from "../i18n/messages";
 import { useEffect, useRef, useState, type MutableRefObject } from "react";
 import { createPortal } from "react-dom";
 import { ChevronDown, Circle, Columns2, Copy, FilePlus2, History, List, MousePointer2, Tag, TestTube2, TextSelect, X } from "lucide-react";
@@ -178,11 +179,11 @@ const ENZYME_MODE_OPTIONS: Array<{ value: EnzymeMode; label: string }> = [
 ];
 
 const TRANSLATION_MODE_OPTIONS: Array<{ value: TranslationMode; label: string }> = [
-  { value: "cds", label: "CDS 翻译" },
-  { value: "off", label: "隐藏翻译" },
-  { value: "frame1", label: "+1 阅读框" },
-  { value: "forward", label: "正向 3 阅读框" },
-  { value: "six", label: "全部 6 阅读框" },
+  { value: "cds", get label() { return tr("CDS 翻译"); } },
+  { value: "off", get label() { return tr("隐藏翻译"); } },
+  { value: "frame1", get label() { return tr("+1 阅读框"); } },
+  { value: "forward", get label() { return tr("正向 3 阅读框"); } },
+  { value: "six", get label() { return tr("全部 6 阅读框"); } },
 ];
 
 const EMPTY_FRAME_TRANSLATIONS = {
@@ -465,14 +466,14 @@ function buildDirectCreateItems(
 ): OveMenuCommand[] {
   return [
     {
-      text: "添加注释",
+      text: tr("添加注释"),
       onClick: () => openCreateDialog("annotation", context),
     },
     {
-      text: "添加引物",
+      text: tr("添加引物"),
       onClick: () => openCreateDialog("primer", context),
     },
-    { cmd: "createNewFromSubsequence", text: "从选区创建序列" },
+    { cmd: "createNewFromSubsequence", text: tr("从选区创建序列") },
   ];
 }
 
@@ -505,7 +506,7 @@ function buildRightClickOverrides(openCreateDialog: OpenCreateDialog) {
   return {
     selectionLayerRightClicked: (items: unknown, context?: OveRightClickContext) => {
       const menu = expose(items, context);
-      return embedded && Array.isArray(menu) ? [{ text: "引用到当前对话", onClick: () => requestSelectionQuote() }, ...menu] : menu;
+      return embedded && Array.isArray(menu) ? [{ text: tr("引用到当前对话"), onClick: () => requestSelectionQuote() }, ...menu] : menu;
     },
     searchLayerRightClicked: expose,
     backgroundRightClicked: expose,
@@ -547,7 +548,7 @@ function CreateFeatureDialog({
   onCreate: (feature: SequenceFeature) => void;
 }) {
   const primer = request.kind === "primer";
-  const [name, setName] = useState(primer ? "新引物" : "新注释");
+  const [name, setName] = useState(primer ? tr("新引物") : tr("新注释"));
   const [type, setType] = useState(primer ? "primer_bind" : "misc_feature");
   const [start, setStart] = useState(String(request.start + 1));
   const [end, setEnd] = useState(String(request.end));
@@ -640,48 +641,48 @@ function CreateFeatureDialog({
       >
         <div className="paste-sequence__header">
           <div>
-            <h2 id="create-feature-title">{primer ? "添加引物" : "添加注释"}</h2>
+            <h2 id="create-feature-title">{primer ? tr("添加引物") : tr("添加注释")}</h2>
             <p className="create-feature-dialog__selection">
-              选中区域 {request.start + 1}–{request.end}
+              {tr("选中区域")} {request.start + 1}–{request.end}
             </p>
           </div>
-          <button type="button" onClick={onCancel} aria-label="关闭创建对话框">
+          <button type="button" onClick={onCancel} aria-label={tr("关闭创建对话框")}>
             <X aria-hidden="true" />
           </button>
         </div>
         <label>
-          <span>名称</span>
+          <span>{tr("名称")}</span>
           <input autoFocus value={name} onChange={(event) => setName(event.target.value)} />
         </label>
         <label>
-          <span>类型</span>
+          <span>{tr("类型")}</span>
           <input value={type} onChange={(event) => setType(event.target.value)} />
         </label>
         <div className="create-feature-dialog__grid">
           <label>
-            <span>起始</span>
+            <span>{tr("起始")}</span>
             <input type="number" min="1" max={doc.sequence.length} value={start} onChange={(event) => setStart(event.target.value)} />
           </label>
           <label>
-            <span>终止</span>
+            <span>{tr("终止")}</span>
             <input type="number" min="1" max={doc.sequence.length} value={end} onChange={(event) => setEnd(event.target.value)} />
           </label>
           <label>
-            <span>链</span>
+            <span>{tr("链")}</span>
             <select value={strand} onChange={(event) => setStrand(Number(event.target.value) as Strand)}>
-              <option value={1}>正向</option>
-              <option value={-1}>反向</option>
+              <option value={1}>{tr("正向")}</option>
+              <option value={-1}>{tr("反向")}</option>
             </select>
           </label>
           <label>
-            <span>颜色</span>
+            <span>{tr("颜色")}</span>
             <input type="color" value={color} onChange={(event) => setColor(event.target.value)} />
           </label>
         </div>
         {error && <p className="paste-sequence__error" role="alert">{error}</p>}
         <div className="paste-sequence__actions">
-          <button type="button" className="editor-start__secondary" onClick={onCancel}>取消</button>
-          <button type="submit" className="editor-start__primary">{primer ? "添加引物" : "添加注释"}</button>
+          <button type="button" className="editor-start__secondary" onClick={onCancel}>{tr("取消")}</button>
+          <button type="submit" className="editor-start__primary">{primer ? tr("添加引物") : tr("添加注释")}</button>
         </div>
       </form>
     </div>,
@@ -1296,12 +1297,12 @@ export default function OveEditorHost({
       const wraps = currentCircular === true && start > end;
       const inRange = Number.isInteger(start) && Number.isInteger(end) && start >= 0 && end <= length;
       if (!inRange || !(start < end || (wraps && start < length && end >= 1))) {
-        return { ok: false, error: `注释坐标不合法：零基半开，线状需 0 ≤ start < end ≤ ${length}；环状可跨原点（start > end），两端都须在 0 到 ${length} 之间。` };
+        return { ok: false, error: tr("注释坐标不合法：零基半开，线状需 0 ≤ start < end ≤ {0}；环状可跨原点（start > end），两端都须在 0 到 {1} 之间。", length, length) };
       }
       const type = typeof args.type === "string" && args.type.trim() !== "" ? args.type.trim() : defaultType;
       const rawStrand = args.strand;
       const strand: Strand = rawStrand === -1 || rawStrand === "-1" || rawStrand === "reverse" ? -1 : 1;
-      const fallbackName = type === "primer_bind" ? "新引物" : "新特征";
+      const fallbackName = type === "primer_bind" ? tr("新引物") : tr("新特征");
       const name = typeof args.name === "string" && args.name.trim() !== "" ? args.name.trim() : fallbackName;
       const color =
         typeof args.color === "string" && /^#[0-9a-fA-F]{6}$/.test(args.color)
@@ -1323,8 +1324,8 @@ export default function OveEditorHost({
         qualifiers,
         ...(color === undefined ? {} : { color }),
       });
-      const writtenNote = primerFields.written.length > 0 ? `；写入：${primerFields.written.join("、")}` : "";
-      return { ok: true, detail: `已添加「${name}」（${type}，${Math.trunc(start)}-${Math.trunc(end)}${strand === -1 ? "，负链" : ""}）${writtenNote}` };
+      const writtenNote = primerFields.written.length > 0 ? tr("；写入：{0}", primerFields.written.join("、")) : "";
+      return { ok: true, detail: tr("已添加「{0}」（{1}，{2}-{3}{4}）{5}", name, type, Math.trunc(start), Math.trunc(end), strand === -1 ? tr("，负链") : "", writtenNote) };
     };
     const disposers = [
       registerAgentCommand("addFeature", (args) => buildAndAdd(args, "misc_feature")),
@@ -1419,8 +1420,8 @@ export default function OveEditorHost({
   const ambiguousCount = (sequenceText.match(/[^ACGTU]/gi) ?? []).length;
 
   const viewToolbar = (
-      <div className="ove-view-toolbar" role="toolbar" aria-label="编辑器视图">
-        <span className="ove-context-label">显示</span>
+      <div className="ove-view-toolbar" role="toolbar" aria-label={tr("编辑器视图")}>
+        <span className="ove-context-label">{tr("显示")}</span>
         <RestrictionEnzymeMenu
           value={enzymeMode}
           onChange={changeEnzymeMode}
@@ -1429,10 +1430,10 @@ export default function OveEditorHost({
         <label className="ove-translation-filter">
           <span aria-hidden="true">Aa</span>
           <select
-            aria-label="氨基酸翻译"
+            aria-label={tr("氨基酸翻译")}
             value={translationMode}
             onChange={(event) => changeTranslationMode(event.target.value as TranslationMode)}
-            title="氨基酸翻译显示"
+            title={tr("氨基酸翻译显示")}
           >
             {TRANSLATION_MODE_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>{option.label}</option>
@@ -1440,28 +1441,28 @@ export default function OveEditorHost({
           </select>
           <ChevronDown aria-hidden="true" />
         </label>
-        <div className="ove-sim-tools" role="group" aria-label="模拟工具">
+        <div className="ove-sim-tools" role="group" aria-label={tr("模拟工具")}>
           <button
             type="button"
             className="ove-selection-action ove-sim-tools__clone"
             onClick={openCloneWizard}
-            title="将选中区域或粘贴序列克隆到此载体"
+            title={tr("将选中区域或粘贴序列克隆到此载体")}
           >
-            <span>克隆</span>
+            <span>{tr("克隆")}</span>
           </button>
           <button
             type="button"
             className="ove-selection-action"
             onClick={openDigestPanel}
-            title="虚拟酶切（限制酶模拟）"
+            title={tr("虚拟酶切（限制酶模拟）")}
           >
-            <span>酶切</span>
+            <span>{tr("酶切")}</span>
           </button>
           <button
             type="button"
             className="ove-selection-action"
             onClick={openPcrPanel}
-            title="模拟 PCR（引物扩增）"
+            title={tr("模拟 PCR（引物扩增）")}
           >
             <span>PCR</span>
           </button>
@@ -1469,72 +1470,72 @@ export default function OveEditorHost({
             type="button"
             className="ove-selection-action"
             onClick={openAlignDialog}
-            title="将序列与此序列比对"
+            title={tr("将序列与此序列比对")}
           >
-            <span>比对</span>
+            <span>{tr("比对")}</span>
           </button>
         </div>
-        <div ref={nativeToolbarRef} className="ove-native-tools" role="group" aria-label="画布工具" />
+        <div ref={nativeToolbarRef} className="ove-native-tools" role="group" aria-label={tr("画布工具")} />
         {selection && selection.length > 0 ? (
-          <div className="ove-selection-actions" aria-label="选区操作">
+          <div className="ove-selection-actions" aria-label={tr("选区操作")}>
             <span className="ove-selection-actions__summary">
-              已选 {selection.length.toLocaleString()} bp
+              {tr("已选")} {selection.length.toLocaleString()} bp
             </span>
             {onOpenPanel && (
               <button
                 type="button"
                 className="ove-selection-action"
                 onClick={() => onOpenPanel("inspector")}
-                title="检查选区的序列与注释"
+                title={tr("检查选区的序列与注释")}
               >
                 <TextSelect aria-hidden="true" />
-                <span>检查选区</span>
+                <span>{tr("检查选区")}</span>
               </button>
             )}
             <button
               type="button"
               className="ove-selection-action"
               onClick={() => openCreateDialogRef.current("annotation", {})}
-              title="从选区添加注释"
+              title={tr("从选区添加注释")}
             >
               <Tag aria-hidden="true" />
-              <span>注释</span>
+              <span>{tr("注释")}</span>
             </button>
             <button
               type="button"
               className="ove-selection-action"
               onClick={() => openCreateDialogRef.current("primer", {})}
-              title="从选区添加引物"
+              title={tr("从选区添加引物")}
             >
               <TestTube2 aria-hidden="true" />
-              <span>引物</span>
+              <span>{tr("引物")}</span>
             </button>
             <button
               type="button"
               className="ove-selection-action"
               onClick={handleCreateSequenceFromSelection}
               disabled={!onCreateDerivedDocument}
-              title="从选区创建新序列"
+              title={tr("从选区创建新序列")}
             >
               <FilePlus2 aria-hidden="true" />
-              <span>新建序列</span>
+              <span>{tr("新建序列")}</span>
             </button>
             <button
               type="button"
               className="ove-selection-action"
               onClick={handleCopySelection}
-              title="复制选中序列"
-              aria-label="复制选中序列"
+              title={tr("复制选中序列")}
+              aria-label={tr("复制选中序列")}
             >
               <Copy aria-hidden="true" />
-              <span>{copyState === "copied" ? "已复制" : copyState === "error" ? "复制失败" : "复制"}</span>
+              <span>{copyState === "copied" ? tr("已复制") : copyState === "error" ? tr("复制失败") : tr("复制")}</span>
             </button>
             <button
               type="button"
               className="ove-selection-action ove-selection-action--icon"
               onClick={handleClearSelection}
-              title="清除选区"
-              aria-label="清除选区"
+              title={tr("清除选区")}
+              aria-label={tr("清除选区")}
             >
               <X aria-hidden="true" />
             </button>
@@ -1546,12 +1547,12 @@ export default function OveEditorHost({
     <div className="ove-editor-shell" data-view={viewMode}>
       {viewToolbarTarget ? createPortal(viewToolbar, viewToolbarTarget) : viewToolbar}
       <div className="ove-workbench">
-        <aside className="ove-tool-rail" aria-label="编辑器工具">
+        <aside className="ove-tool-rail" aria-label={tr("编辑器工具")}>
           <button
             type="button"
             className="ove-tool-rail__button ove-tool-rail__button--active"
-            aria-label="选择工具"
-            title="选中序列区域"
+            aria-label={tr("选择工具")}
+            title={tr("选中序列区域")}
           >
             <MousePointer2 aria-hidden="true" />
           </button>
@@ -1563,12 +1564,12 @@ export default function OveEditorHost({
           <button
             type="button"
             className={`ove-tool-rail__button${!selection || selection.length === 0 ? " ove-tool-rail__button--disabled" : ""}`}
-            aria-label="添加注释工具"
+            aria-label={tr("添加注释工具")}
             aria-disabled={!selection || selection.length === 0}
             title={
               selection && selection.length > 0
-                ? "从选区添加注释"
-                : "先选中一段序列（在画布上拖选或双击特征）后可添加注解"
+                ? tr("从选区添加注释")
+                : tr("先选中一段序列（在画布上拖选或双击特征）后可添加注解")
             }
             onClick={() => {
               if (!selection || selection.length === 0) return;
@@ -1580,12 +1581,12 @@ export default function OveEditorHost({
           <button
             type="button"
             className={`ove-tool-rail__button${!selection || selection.length === 0 ? " ove-tool-rail__button--disabled" : ""}`}
-            aria-label="添加引物工具"
+            aria-label={tr("添加引物工具")}
             aria-disabled={!selection || selection.length === 0}
             title={
               selection && selection.length > 0
-                ? "从选区添加引物"
-                : "先选中一段序列（在画布上拖选或双击特征）后可添加引物"
+                ? tr("从选区添加引物")
+                : tr("先选中一段序列（在画布上拖选或双击特征）后可添加引物")
             }
             onClick={() => {
               if (!selection || selection.length === 0) return;
@@ -1597,12 +1598,12 @@ export default function OveEditorHost({
           <button
             type="button"
             className={`ove-tool-rail__button${!selection || selection.length === 0 ? " ove-tool-rail__button--disabled" : ""}`}
-            aria-label="清除选区工具"
+            aria-label={tr("清除选区工具")}
             aria-disabled={!selection || selection.length === 0}
             title={
               selection && selection.length > 0
-                ? "清除选区"
-                : "先选中一段序列后可清除选区"
+                ? tr("清除选区")
+                : tr("先选中一段序列后可清除选区")
             }
             onClick={() => {
               if (!selection || selection.length === 0) return;
@@ -1614,8 +1615,8 @@ export default function OveEditorHost({
         </aside>          <div className="ove-editor-canvas">
           <FeatureOverview features={doc.features} sequenceLength={doc.sequence.length} onSelect={handleOverviewFeatureSelect} />
           {validationMarkers.length > 0 && (
-            <div className="ove-validation-track" aria-label="验证总览">
-              <span className="ove-validation-track__label">已验证</span>
+            <div className="ove-validation-track" aria-label={tr("验证总览")}>
+              <span className="ove-validation-track__label">{tr("已验证")}</span>
               <div className="ove-validation-track__track">
                 {validationMarkers.map((marker) => {
                   const start = Math.max(0, Math.min(99.4, (marker.start / Math.max(doc.sequence.length, 1)) * 100));
@@ -1637,8 +1638,8 @@ export default function OveEditorHost({
             </div>
           )}
           {patchDiffMarkers.length > 0 && (
-            <div className="ove-validation-track ove-diff-track" aria-label="建议更改总览">
-              <span className="ove-validation-track__label ove-diff-track__label">建议</span>
+            <div className="ove-validation-track ove-diff-track" aria-label={tr("建议更改总览")}>
+              <span className="ove-validation-track__label ove-diff-track__label">{tr("建议")}</span>
               <div className="ove-diff-track-wrap">
                 <div className="ove-validation-track__track">
                   {patchDiffMarkers.map((marker, index) => {
@@ -1690,99 +1691,99 @@ export default function OveEditorHost({
         </div>
       </div>
       {showDescription && (
-        <div className="ove-description-panel" aria-label="序列描述">
+        <div className="ove-description-panel" aria-label={tr("序列描述")}>
           <span className="ove-description-panel__name">{doc.name}</span>
-          <span>{doc.sequence.length.toLocaleString()} bp {doc.circular ? "环状" : "线性"}</span>
-          <span>{doc.features.length} 个特征</span>
-          {selectedGcPercent !== null && <span>选区 GC {selectedGcPercent}%</span>}
-          {ambiguousCount > 0 && <span className="ove-footer-chip--warn">{ambiguousCount} 个模糊碱基</span>}
-          {doc.accession && <span>登录号 {doc.accession}</span>}
+          <span>{doc.sequence.length.toLocaleString()} bp {doc.circular ? tr("环状") : tr("线性")}</span>
+          <span>{doc.features.length} {tr("个特征")}</span>
+          {selectedGcPercent !== null && <span>{tr("选区 GC")} {selectedGcPercent}%</span>}
+          {ambiguousCount > 0 && <span className="ove-footer-chip--warn">{ambiguousCount} {tr("个模糊碱基")}</span>}
+          {doc.accession && <span>{tr("登录号")} {doc.accession}</span>}
         </div>
       )}
-      <nav className="ove-view-footer" aria-label="编辑器状态与视图">
+      <nav className="ove-view-footer" aria-label={tr("编辑器状态与视图")}>
         <div className="ove-view-footer__left">
           <span className="ove-molecule-chip" title={doc.name}>
             <span className="ove-molecule-chip__dot" aria-hidden="true" />
             <span className="ove-molecule-chip__name">{doc.name}</span>
             <small className="ove-molecule-chip__meta">
-              {doc.sequence.length.toLocaleString()} bp · {doc.circular ? "环状" : "线性"}
+              {doc.sequence.length.toLocaleString()} bp · {doc.circular ? tr("环状") : tr("线性")}
             </small>
           </span>
         </div>
         <div className="ove-view-footer__center">
-          <div className="ove-view-segmented" role="group" aria-label="编辑器视图模式">
+          <div className="ove-view-segmented" role="group" aria-label={tr("编辑器视图模式")}>
             <button
               type="button"
               className={`ove-view-button${viewMode === "map" ? " ove-view-button--active" : ""}`}
-              aria-label="图谱视图"
+              aria-label={tr("图谱视图")}
               aria-pressed={viewMode === "map"}
-              title="图谱视图"
+              title={tr("图谱视图")}
               onClick={() => changeViewMode("map")}
             >
-              <Circle aria-hidden="true" /><span>图谱</span>
+              <Circle aria-hidden="true" /><span>{tr("图谱")}</span>
             </button>
             <button
               type="button"
               className={`ove-view-button${viewMode === "sequence" ? " ove-view-button--active" : ""}`}
-              aria-label="序列视图"
+              aria-label={tr("序列视图")}
               aria-pressed={viewMode === "sequence"}
-              title="序列视图"
+              title={tr("序列视图")}
               onClick={() => changeViewMode("sequence")}
             >
-              <TextSelect aria-hidden="true" /><span>序列</span>
+              <TextSelect aria-hidden="true" /><span>{tr("序列")}</span>
             </button>
             <button
               type="button"
               className={`ove-view-button${viewMode === "split" ? " ove-view-button--active" : ""}`}
-              aria-label="分屏视图"
+              aria-label={tr("分屏视图")}
               aria-pressed={viewMode === "split"}
-              title="图谱与序列"
+              title={tr("图谱与序列")}
               onClick={() => changeViewMode("split")}
             >
-              <Columns2 aria-hidden="true" /><span>双视图</span>
+              <Columns2 aria-hidden="true" /><span>{tr("双视图")}</span>
             </button>
           </div>
-          <div className="ove-view-footer__panels" role="group" aria-label="侧栏面板">
+          <div className="ove-view-footer__panels" role="group" aria-label={tr("侧栏面板")}>
             <button
               type="button"
               className="ove-view-button ove-view-footer__link"
-              aria-label="特征面板"
-              title="打开特征列表"
+              aria-label={tr("特征面板")}
+              title={tr("打开特征列表")}
               onClick={() => onOpenPanel?.("annotations")}
             >
-              <List aria-hidden="true" /><span>特征</span>
+              <List aria-hidden="true" /><span>{tr("特征")}</span>
             </button>
             <button
               type="button"
               className="ove-view-button ove-view-footer__link"
-              aria-label="历史面板"
-              title="打开编辑历史"
+              aria-label={tr("历史面板")}
+              title={tr("打开编辑历史")}
               onClick={() => onOpenPanel?.("history")}
             >
-              <History aria-hidden="true" /><span>历史</span>
+              <History aria-hidden="true" /><span>{tr("历史")}</span>
             </button>
           </div>
         </div>
         <div className="ove-view-footer__right">
           {selectedGcPercent !== null && (
-            <span className="ove-footer-chip" title="当前选中序列的 GC 含量">
-              选区 GC {selectedGcPercent}%
+            <span className="ove-footer-chip" title={tr("当前选中序列的 GC 含量")}>
+              {tr("选区 GC")} {selectedGcPercent}%
             </span>
           )}
           {ambiguousCount > 0 && (
-            <span className="ove-footer-chip ove-footer-chip--warn" title={`${ambiguousCount} 个模糊碱基`}>
-              {ambiguousCount} 个模糊
+            <span className="ove-footer-chip ove-footer-chip--warn" title={tr("{0} 个模糊碱基", ambiguousCount)}>
+              {ambiguousCount} {tr("个模糊")}
             </span>
           )}
-          <span className="ove-footer-chip">{doc.features.length} 个特征</span>
+          <span className="ove-footer-chip">{doc.features.length} {tr("个特征")}</span>
           <label className="ove-footer-check">
             <input
               type="checkbox"
               checked={showDescription}
               onChange={(event) => setShowDescription(event.target.checked)}
-              aria-label="显示描述面板"
+              aria-label={tr("显示描述面板")}
             />
-            <span>描述</span>
+            <span>{tr("描述")}</span>
           </label>
         </div>
       </nav>
@@ -1817,35 +1818,35 @@ export default function OveEditorHost({
           >
             <div className="paste-sequence__header">
               <div>
-                <h2 id="align-dialog-title">序列比对</h2>
+                <h2 id="align-dialog-title">{tr("序列比对")}</h2>
                 <p className="create-feature-dialog__selection">
-                  与“{doc.name}”进行双序列比对
+                  {tr("与“{0}”进行双序列比对", doc.name)}
                 </p>
               </div>
-              <button type="button" onClick={() => setAlignDialogOpen(false)} aria-label="关闭比对对话框">
+              <button type="button" onClick={() => setAlignDialogOpen(false)} aria-label={tr("关闭比对对话框")}>
                 <X aria-hidden="true" />
               </button>
             </div>
             <label>
-              <span>查询名称</span>
+              <span>{tr("查询名称")}</span>
               <input autoFocus value={alignName} onChange={(event) => setAlignName(event.target.value)} />
             </label>
             <label>
-              <span>查询序列</span>
+              <span>{tr("查询序列")}</span>
               <textarea
                 value={alignSequence}
                 onChange={(event) => {
                   setAlignSequence(event.target.value);
                   setAlignError(null);
                 }}
-                placeholder="粘贴要与当前序列比对的 DNA 序列"
+                placeholder={tr("粘贴要与当前序列比对的 DNA 序列")}
                 rows={5}
               />
             </label>
             {alignError && <p className="paste-sequence__error" role="alert">{alignError}</p>}
             <div className="paste-sequence__actions">
-              <button type="button" className="editor-start__secondary" onClick={() => setAlignDialogOpen(false)}>取消</button>
-              <button type="submit" className="editor-start__primary">开始比对</button>
+              <button type="button" className="editor-start__secondary" onClick={() => setAlignDialogOpen(false)}>{tr("取消")}</button>
+              <button type="submit" className="editor-start__primary">{tr("开始比对")}</button>
             </div>
           </form>
         </div>,

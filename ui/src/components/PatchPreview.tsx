@@ -3,6 +3,7 @@
  * warnings, errors, and action controls.
  */
 
+import { tr } from "../i18n/messages";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { PatchPreview } from "../agent/patchTypes";
 import {
@@ -89,19 +90,19 @@ function DiffTrack({
   }, [hoveredMarker, denominator]);
 
   return (
-    <div className="patch-preview__diff" role="img" aria-label="Proposed diff 示意图：各操作在原始序列上的位置">
+    <div className="patch-preview__diff" role="img" aria-label={tr("Proposed diff 示意图：各操作在原始序列上的位置")}>
       <div className="patch-preview__diff-header">
-        <span className="patch-preview__section-title">Proposed diff</span>
+        <span className="patch-preview__section-title">{tr("建议更改")}</span>
         {revealedCount < markers.length && (
           <span className="patch-preview__diff-progress" aria-hidden="true">
             {revealedCount}/{markers.length}
           </span>
         )}
         <span className="patch-preview__diff-legend" aria-hidden="true">
-          <i className="patch-preview__diff-legend-dot patch-preview__diff-legend-dot--insert" /> 插入
-          <i className="patch-preview__diff-legend-dot patch-preview__diff-legend-dot--delete" /> 删除
-          <i className="patch-preview__diff-legend-dot patch-preview__diff-legend-dot--replace" /> 替换
-          <i className="patch-preview__diff-legend-dot patch-preview__diff-legend-dot--feature" /> 特征
+          <i className="patch-preview__diff-legend-dot patch-preview__diff-legend-dot--insert" /> {tr("插入")}
+          <i className="patch-preview__diff-legend-dot patch-preview__diff-legend-dot--delete" /> {tr("删除")}
+          <i className="patch-preview__diff-legend-dot patch-preview__diff-legend-dot--replace" /> {tr("替换")}
+          <i className="patch-preview__diff-legend-dot patch-preview__diff-legend-dot--feature" /> {tr("特征")}
         </span>
       </div>
       <div className="patch-preview__diff-track-wrap">
@@ -185,12 +186,12 @@ function PatchPreviewPanel({
 
       <div className="patch-preview__meta">
         <span>
-          长度：{preview.beforeLength.toLocaleString()} bp
+          {tr("长度：")}{preview.beforeLength.toLocaleString()} bp
           {preview.afterLength !== null &&
             ` → ${preview.afterLength.toLocaleString()} bp`}
         </span>
         {preview.operations.length > 0 && (
-          <span>{preview.operations.length} 个操作</span>
+          <span>{preview.operations.length} {tr("个操作")}</span>
         )}
       </div>
 
@@ -203,15 +204,15 @@ function PatchPreviewPanel({
       )}
 
       {preview.operations.length > 0 && (
-        <div className="patch-preview__table-scroll" role="region" aria-label="修改操作明细，可横向滚动" tabIndex={0}>
+        <div className="patch-preview__table-scroll" role="region" aria-label={tr("修改操作明细，可横向滚动")} tabIndex={0}>
         <table className="patch-preview__ops">
           <thead>
             <tr>
-              <th>类型</th>
-              <th>位置</th>
-              <th>原因</th>
+              <th>{tr("类型")}</th>
+              <th>{tr("位置")}</th>
+              <th>{tr("原因")}</th>
               <th>Δ</th>
-              <th>提示</th>
+              <th>{tr("提示")}</th>
             </tr>
           </thead>
           <tbody>
@@ -249,7 +250,7 @@ function PatchPreviewPanel({
 
       {preview.affectedFeatures.length > 0 && (
         <div className="patch-preview__features">
-          <div className="patch-preview__section-title">受影响的注释</div>
+          <div className="patch-preview__section-title">{tr("受影响的注释")}</div>
           <ul>
             {preview.affectedFeatures.map((f) => (
               <li key={f.featureId}>
@@ -284,7 +285,7 @@ function PatchPreviewPanel({
               checked={warningsAcknowledged}
               onChange={(e) => onAcknowledgeWarnings(e.target.checked)}
             />
-            我已了解这些警告
+            {tr("我已了解这些警告")}
           </label>
         </div>
       )}
@@ -296,7 +297,7 @@ function PatchPreviewPanel({
           disabled={!canApply}
           onClick={onApply}
         >
-          应用到载体
+          {tr("应用到载体")}
         </button>
         {onApplyAsNewFile && (
           <button
@@ -305,7 +306,7 @@ function PatchPreviewPanel({
             disabled={!canApply}
             onClick={onApplyAsNewFile}
           >
-            复制为新文件并应用
+            {tr("复制为新文件并应用")}
           </button>
         )}
         <button
@@ -313,12 +314,12 @@ function PatchPreviewPanel({
           className="patch-preview__btn patch-preview__btn--reject"
           onClick={onReject}
         >
-          拒绝
+          {tr("拒绝")}
         </button>
       </div>
       {onApplyAsNewFile && (
         <p className="patch-preview__copy-note">
-          原文件保持不变，修改应用到副本并作为新文件打开。
+          {tr("原文件保持不变，修改应用到副本并作为新文件打开。")}
         </p>
       )}
     </div>

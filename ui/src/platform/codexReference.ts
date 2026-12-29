@@ -1,3 +1,4 @@
+import { tr } from "../i18n/messages";
 import { workBuddyQuote, type PinnedReference } from "./workBuddyReference";
 
 // Only the native ui:// resource may address the conversation. An ordinary
@@ -17,7 +18,7 @@ export function codexQuote(reference: PinnedReference) {
       annotations: { audience: ["user" as const, "assistant" as const] },
       _meta: {
         "openai/title": title,
-        "openai/description": "GeneCode 引用选区 · " + reference.versionId,
+        "openai/description": tr("GeneCode 引用选区 · ") + reference.versionId,
       },
     }],
   };

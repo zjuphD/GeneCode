@@ -125,7 +125,7 @@ export function useProject(): ProjectState & ProjectActions {
         setSaveError(`Durable autosave failed: ${error instanceof Error ? error.message : String(error)}`);
       });
     }
-  }, [durableHydrated, library]);
+  }, [durableHydrated, library, mcpApp]);
 
   const activeProject = library.projects.find((p) => p.id === library.activeId) ?? null;
 

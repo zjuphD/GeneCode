@@ -19,6 +19,7 @@
  * conversation surface that used to produce the graph.
  */
 
+import { tr } from "../i18n/messages";
 import type { ResultCandidate } from "./resultTypes";
 import { locateSequence, type ValidationMarker } from "./validationMarkers";
 
@@ -197,7 +198,7 @@ export function buildNodeTooltip(
   for (const region of target.regions) {
     lines.push(`${region.label} ${region.start + 1}–${region.end}`);
   }
-  return { lines, hint: "点击定位到编辑器" };
+  return { lines, hint: tr("点击定位到编辑器") };
 }
 
 /**

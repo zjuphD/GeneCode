@@ -3,6 +3,7 @@
  * Allows browsing trusted workspace/home directories directly from inside a sandboxed
  * iframe (preserving exact disk paths for in-place Save), with a browser upload fallback.
  */
+import { tr } from "../i18n/messages";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowUp, FileText, Folder, FolderOpen, Search, Upload, X } from "lucide-react";
@@ -51,7 +52,7 @@ export function OpenFileDialog({
       setTrustedRoots(res.trustedRoots);
       setEntries(res.entries);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "无法读取目录");
+      setError(err instanceof Error ? err.message : tr("无法读取目录"));
     } finally {
       setLoading(false);
     }
@@ -104,7 +105,7 @@ export function OpenFileDialog({
       onOpened?.(entry.path);
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "打开序列文件失败");
+      setError(err instanceof Error ? err.message : tr("打开序列文件失败"));
       setOpeningPath(null);
     }
   };
@@ -126,12 +127,12 @@ export function OpenFileDialog({
         <div className="save-as-dialog__header open-file-dialog__header">
           <span className="save-as-dialog__title-row">
             <FolderOpen aria-hidden="true" />
-            <h2 id="open-file-dialog-title">打开序列文件</h2>
+            <h2 id="open-file-dialog-title">{tr("打开序列文件")}</h2>
           </span>
           <button
             type="button"
             className="save-as-dialog__close"
-            aria-label="关闭"
+            aria-label={tr("关闭")}
             onClick={onClose}
           >
             <X aria-hidden="true" />
@@ -139,7 +140,7 @@ export function OpenFileDialog({
         </div>
 
         {trustedRoots.length > 1 && (
-          <div className="open-file-dialog__roots" role="group" aria-label="根目录">
+          <div className="open-file-dialog__roots" role="group" aria-label={tr("根目录")}>
             {trustedRoots.map((root) => {
               const label = root.split("/").filter(Boolean).pop() || root;
               const active = directory === root || directory.startsWith(`${root.replace(/\/$/, "")}/`);
@@ -172,13 +173,13 @@ export function OpenFileDialog({
                 void loadDir(parentDir);
               }
             }}
-            title="上级目录"
-            aria-label="上级目录"
+            title={tr("上级目录")}
+            aria-label={tr("上级目录")}
           >
             <ArrowUp aria-hidden="true" />
           </button>
           <span className="open-file-dialog__path" title={directory}>
-            {directory || "加载中…"}
+            {directory || tr("加载中…")}
           </span>
         </div>
 
@@ -188,7 +189,7 @@ export function OpenFileDialog({
             type="text"
             value={filter}
             onChange={(event) => setFilter(event.target.value)}
-            placeholder="筛选 .gb / .gbk / .fa / .fasta 文件或文件夹…"
+            placeholder={tr("筛选 .gb / .gbk / .fa / .fasta 文件或文件夹…")}
           />
         </label>
 
@@ -198,12 +199,12 @@ export function OpenFileDialog({
           </div>
         )}
 
-        <div className="open-file-dialog__list" role="listbox" aria-label="文件列表">
+        <div className="open-file-dialog__list" role="listbox" aria-label={tr("文件列表")}>
           {loading ? (
-            <div className="open-file-dialog__empty">正在读取目录…</div>
+            <div className="open-file-dialog__empty">{tr("正在读取目录…")}</div>
           ) : visibleEntries.length === 0 ? (
             <div className="open-file-dialog__empty">
-              {filter ? "没有匹配的文件或文件夹" : "当前目录下没有支持的序列文件（.gb / .gbk / .fa / .fasta）"}
+              {filter ? tr("没有匹配的文件或文件夹") : tr("当前目录下没有支持的序列文件（.gb / .gbk / .fa / .fasta）")}
             </div>
           ) : (
             visibleEntries.map((entry) => (
@@ -218,7 +219,7 @@ export function OpenFileDialog({
                 <span className="open-file-dialog__item-name">{entry.name}</span>
                 {!entry.isDir && (
                   <span className="open-file-dialog__item-meta">
-                    {openingPath === entry.path ? "打开中…" : formatBytes(entry.size)}
+                    {openingPath === entry.path ? tr("打开中…") : formatBytes(entry.size)}
                   </span>
                 )}
               </button>
@@ -237,11 +238,11 @@ export function OpenFileDialog({
               }}
             >
               <Upload aria-hidden="true" />
-              <span>从本机上传…</span>
+              <span>{tr("从本机上传…")}</span>
             </button>
           )}
           <button type="button" className="save-as-dialog__cancel" onClick={onClose}>
-            取消
+            {tr("取消")}
           </button>
         </div>
       </div>

@@ -10,6 +10,7 @@
  * document. Inserts are zero-width ranges anchored at their position.
  */
 
+import { tr } from "../i18n/messages";
 import type { PatchPreview } from "./patchTypes";
 
 export type PatchDiffKind =
@@ -42,11 +43,11 @@ export interface PatchDiffMarker {
 }
 
 const KIND_LABEL: Record<PatchDiffKind, string> = {
-  insert: "插入",
-  delete: "删除",
-  replace: "替换",
-  add_feature: "新增特征",
-  remove_feature: "移除特征",
+  get insert() { return tr("插入"); },
+  get delete() { return tr("删除"); },
+  get replace() { return tr("替换"); },
+  get add_feature() { return tr("新增特征"); },
+  get remove_feature() { return tr("移除特征"); },
 };
 
 function markerLabel(marker: {

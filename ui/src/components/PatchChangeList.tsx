@@ -1,92 +1,14 @@
-/**
- * Per-change list for the proposed-patch bar (GeneCode 2026-10-22).
- *
- * Lists each operation of the pending preview: where it is (1-based, end inclusive, the same
- * wording as the diff tooltip), what it does, its reason, and the before/after sequence. Long
- * sequences are cut and their length is written out. More than six changes fold behind a button.
- */
 import { useState } from "react";
+import { tr } from "../i18n/messages";
 import type { PreviewOperationRow } from "../agent/patchTypes";
-
-export const CHANGE_LIST_COLLAPSED_COUNT = 6;
-export const CHANGE_SEQUENCE_SHOWN = 60;
-
-const KIND_LABEL: Record<string, string> = {
-  insert: "插入",
-  delete: "删除",
-  replace: "替换",
-  add_feature: "加注释",
-  remove_feature: "删注释",
-};
-
-export interface ChangeSequenceView {
-  label: string;
-  shown: string;
-  full: string;
-  length: number;
-  truncated: boolean;
-}
-
-export interface PatchChangeView {
-  id: string;
-  kind: string;
-  label: string;
-  where: string;
-  delta: string;
-  reason: string;
-  before: ChangeSequenceView | null;
-  after: ChangeSequenceView | null;
-}
-
-function whereOf(row: PreviewOperationRow): string {
-  if (row.kind === "insert") {
-    return typeof row.position === "number" ? `位置 ${row.position + 1}` : "位置未知";
-  }
-  if (typeof row.start !== "number" || typeof row.end !== "number") return "位置未知";
-  if (row.start === row.end) return `位置 ${row.start + 1}`;
-  return `${row.start + 1}–${row.end}`;
-}
-
-function deltaOf(row: PreviewOperationRow): string {
-  if (typeof row.lengthDelta !== "number" || row.lengthDelta === 0) return "";
-  return `${row.lengthDelta > 0 ? "+" : ""}${row.lengthDelta} bp`;
-}
-
-function sequenceView(label: string, sequence: string | undefined): ChangeSequenceView | null {
-  if (typeof sequence !== "string" || sequence.length === 0) return null;
-  const truncated = sequence.length > CHANGE_SEQUENCE_SHOWN;
-  return {
-    label,
-    shown: truncated ? `${sequence.slice(0, CHANGE_SEQUENCE_SHOWN)}…` : sequence,
-    full: sequence,
-    length: sequence.length,
-    truncated,
-  };
-}
-
-/** Pure mapping from one preview row to the text the bar shows. */
-export function describePatchChange(row: PreviewOperationRow): PatchChangeView {
-  const kind = String(row.kind);
-  const base = KIND_LABEL[kind] ?? kind;
-  const feature = typeof row.featureName === "string" && row.featureName !== "" ? `「${row.featureName}」` : "";
-  return {
-    id: String(row.operationId),
-    kind,
-    label: `${base}${feature}`,
-    where: whereOf(row),
-    delta: deltaOf(row),
-    reason: typeof row.reason === "string" ? row.reason : "",
-    before: sequenceView(kind === "delete" ? "删除" : "替换前", row.beforeSequence),
-    after: sequenceView(kind === "insert" ? "插入" : "替换后", row.afterSequence),
-  };
-}
+import { CHANGE_LIST_COLLAPSED_COUNT, describePatchChange, type ChangeSequenceView } from "./patchChangeLabels";
 
 function SequenceLine({ view, role }: { view: ChangeSequenceView; role: "before" | "after" }) {
   return (
     <div className={`patch-change-list__seq patch-change-list__seq--${role}`}>
       <span className="patch-change-list__seq-label">{view.label}</span>
       <code className="patch-change-list__seq-text" title={view.full}>{view.shown}</code>
-      {view.truncated && <span className="patch-change-list__len">（共 {view.length} bp）</span>}
+      {view.truncated && <span className="patch-change-list__len">{tr("（共 {0} bp）", view.length)}</span>}
     </div>
   );
 }
@@ -98,7 +20,7 @@ export function PatchChangeList({ operations }: { operations: readonly PreviewOp
   const hidden = views.length - CHANGE_LIST_COLLAPSED_COUNT;
   const visible = expanded || hidden <= 0 ? views : views.slice(0, CHANGE_LIST_COLLAPSED_COUNT);
   return (
-    <div className="patch-change-list" aria-label="改动明细">
+    <div className="patch-change-list" aria-label={tr("改动明细")}>
       <ol className="patch-change-list__rows">
         {visible.map((view, index) => (
           <li key={`${index}-${view.id}`} className={`patch-change-list__row patch-change-list__row--${view.kind}`}>
@@ -115,7 +37,7 @@ export function PatchChangeList({ operations }: { operations: readonly PreviewOp
       </ol>
       {hidden > 0 && (
         <button type="button" className="patch-change-list__more" onClick={() => setExpanded((value) => !value)}>
-          {expanded ? "收起" : `还有 ${hidden} 处，展开`}
+          {expanded ? tr("收起") : tr("还有 {0} 处，展开", hidden)}
         </button>
       )}
     </div>

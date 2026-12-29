@@ -1,3 +1,4 @@
+import { tr } from "../i18n/messages";
 import { embedded, fromHost, postToHost, readBindingToolbar } from "./embeddedHost";
 import { editorContextSignature, reportEditorContext } from "./editorContextReporter";
 import type { SequenceFeature } from "../types";
@@ -56,19 +57,19 @@ export function listenForSelectionQuotes(read: () => Current | null) {
     const ticket = ++epoch;
     try {
       const report = read()?.report;
-      if (!report?.currentSelection || !report.editorIdentity) throw new Error("请先选中要引用的区段。");
+      if (!report?.currentSelection || !report.editorIdentity) throw new Error(tr("请先选中要引用的区段。"));
       if ((options.expected && !matches(report,options.expected)) || (options.range && !sameRange(report.currentSelection as Span, options.range))) {
-        throw new Error("选区已变化，请重新引用。");
+        throw new Error(tr("选区已变化，请重新引用。"));
       }
       const signature = editorContextSignature(report);
-      if (!await reportEditorContext(report)) throw new Error("选区同步失败，请重新引用。");
+      if (!await reportEditorContext(report)) throw new Error(tr("选区同步失败，请重新引用。"));
       if (ticket !== epoch) return;
-      if (signature !== editorContextSignature(read()?.report ?? null)) throw new Error("选区或文档已更改，请重新引用。");
+      if (signature !== editorContextSignature(read()?.report ?? null)) throw new Error(tr("选区或文档已更改，请重新引用。"));
       const doc = report.currentSequenceDocument as { sha256?: string };
       postToHost("genecode:quote-selection", { identity:report.editorIdentity, fingerprint:doc.sha256, selection:report.currentSelection,
         confirmLive:true, allowBind:options.allowBind !== false && !options.expected, ...(options.label ? {label:options.label} : {}) });
     } catch (error) {
-      if (ticket === epoch) postToHost("genecode:quote-error", { message:error instanceof Error ? error.message : "选区暂不可用。" });
+      if (ticket === epoch) postToHost("genecode:quote-error", { message:error instanceof Error ? error.message : tr("选区暂不可用。") });
     }
   };
   const onMessage = (e: MessageEvent) => {
@@ -80,7 +81,7 @@ export function listenForSelectionQuotes(read: () => Current | null) {
       const current = read();
       if (e.data.operation === "validate-quote") {
         const ok = Boolean(e.data.intent) && matches(current?.report,e.data.intent);
-        port.postMessage({ok,error:ok ? undefined : "选区或文档已变化，请重新引用。"});
+        port.postMessage({ok,error:ok ? undefined : tr("选区或文档已变化，请重新引用。")});
         return;
       }
       const doc = current?.report.currentSequenceDocument as { sha256?: string; name?: string; sequence: string; circular?: boolean } | undefined;
@@ -88,7 +89,7 @@ export function listenForSelectionQuotes(read: () => Current | null) {
       const { scope, operation, location } = e.data;
       if (!readBindingToolbar()?.bound || !current || !doc?.sha256 || !id?.instanceId || !id.tabId ||
           doc.sha256 !== scope?.fingerprint || doc.name !== scope.name || id.instanceId !== scope.instanceId || id.tabId !== scope.tabId) {
-        throw new Error("请在本对话关联引用时的文档版本。");
+        throw new Error(tr("请在本对话关联引用时的文档版本。"));
       }
       const size = doc.sequence.length;
       if (operation === "list") {
@@ -99,10 +100,10 @@ export function listenForSelectionQuotes(read: () => Current | null) {
         current.focus({start:location.start, end:location.end, wrapsOrigin:location.wrapsOrigin === true});
         port.postMessage({ok:true});
       } else {
-        throw new Error("这条引用的坐标无效。");
+        throw new Error(tr("这条引用的坐标无效。"));
       }
     } catch (error) {
-      port.postMessage({ok:false,error:error instanceof Error ? error.message : "引用暂不可用。"});
+      port.postMessage({ok:false,error:error instanceof Error ? error.message : tr("引用暂不可用。")});
     } finally { port.close(); }
   };
   window.addEventListener("message", onMessage);

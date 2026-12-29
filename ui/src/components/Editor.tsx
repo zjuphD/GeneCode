@@ -1,3 +1,4 @@
+import { tr } from "../i18n/messages";
 import { Suspense, useEffect, useMemo, useCallback, useRef, useState, type MutableRefObject } from "react";
 import { createPortal } from "react-dom";
 import { ClipboardPaste, Dna, FileUp, FolderOpen } from "lucide-react";
@@ -158,7 +159,7 @@ function Editor({
       const parsed = parseGenBank(puc19Raw);
       setDoc(parsed);
     } catch {
-      setStatus("解析内置 GenBank 文件失败", "error");
+      setStatus(tr("解析内置 GenBank 文件失败"), "error");
     }
   }, [doc, isRestoring, setDoc, setStatus]);
 
@@ -198,12 +199,12 @@ function Editor({
       if (notices.length > 0) setStatus(notices.join("；"), "success");
       if (getFormatFromExtension(path) === "snapgene") {
         setStatus(
-          "SnapGene 文件已导入。可将修改保存为 GenBank、FASTA 或 SnapGene (.dna)。",
+          tr("SnapGene 文件已导入。可将修改保存为 GenBank、FASTA 或 SnapGene (.dna)。"),
           "success",
         );
       }
     } catch (e) {
-      const msg = e instanceof Error ? e.message : "打开文件失败";
+      const msg = e instanceof Error ? e.message : tr("打开文件失败");
       setStatus(msg, "error");
     }
   }, [onFileOpen, setStatus]);
@@ -258,7 +259,7 @@ function Editor({
         if (isMcpAppRuntime() && (selection.format === "genbank" || selection.format === "fasta")) {
           if (target.doc !== doc || target.sourcePath !== filePath) {
             setSaveAsTarget(null);
-            throw new Error("文档已变更，请核对后再另存为");
+            throw new Error(tr("文档已变更，请核对后再另存为"));
           }
           const roots = getMcpAppState().trustedRoots;
           const baseDir = roots.find((r) => !r.includes("/.gemini/")) ?? roots[0] ?? "";
@@ -273,7 +274,7 @@ function Editor({
           });
           setFilePath(res.path);
           setIsDirty(false);
-          setStatus(`已保存到 ${res.path}`, "success");
+          setStatus(tr("已保存到 {0}", res.path), "success");
           return;
         }
         const savePath = await chooseSavePath(
@@ -289,9 +290,9 @@ function Editor({
         await writeSequenceFile(savePath, content);
         setFilePath(savePath);
         setIsDirty(false);
-        setStatus("已保存", "success");
+        setStatus(tr("已保存"), "success");
       } catch (e) {
-        const msg = e instanceof Error ? e.message : "保存文件失败";
+        const msg = e instanceof Error ? e.message : tr("保存文件失败");
         setStatus(msg, "error");
       }
     },
@@ -319,15 +320,15 @@ function Editor({
         });
         setFilePath(res.path);
         setIsDirty(false);
-        setStatus(`已保存到 ${res.path}`, "success");
+        setStatus(tr("已保存到 {0}", res.path), "success");
         return;
       }
       const content = exportSequenceFile(doc, filePath);
       await writeSequenceFile(filePath, content);
       setIsDirty(false);
-      setStatus("已保存", "success");
+      setStatus(tr("已保存"), "success");
     } catch (e) {
-      const msg = e instanceof Error ? e.message : "保存文件失败";
+      const msg = e instanceof Error ? e.message : tr("保存文件失败");
       setStatus(msg, "error");
     }
   }, [doc, filePath, handleSaveAs, setFilePath, setIsDirty, setStatus]);
@@ -363,7 +364,7 @@ function Editor({
         if (notices.length > 0) setStatus(notices.join("；"), "success");
       }
     } catch (e) {
-      const msg = e instanceof Error ? e.message : "导入文件失败";
+      const msg = e instanceof Error ? e.message : tr("导入文件失败");
       setStatus(msg, "error");
     }
   }, [onImport, onImportMulti, setStatus]);
@@ -374,20 +375,20 @@ function Editor({
       setDoc(parsed);
       setFilePath(null);
       setIsDirty(false);
-      setStatus("已加载 pUC19 示例", "success");
+      setStatus(tr("已加载 pUC19 示例"), "success");
     } catch {
-      setStatus("解析内置 GenBank 文件失败", "error");
+      setStatus(tr("解析内置 GenBank 文件失败"), "error");
     }
   }, [setDoc, setFilePath, setIsDirty, setStatus]);
 
   const handlePasteSequence = useCallback(() => {
     const normalized = pasteSequence.replace(/[\s0-9]/g, "").toUpperCase();
     if (!normalized) {
-      setPasteError("请粘贴 DNA 或 RNA 序列以继续。");
+      setPasteError(tr("请粘贴 DNA 或 RNA 序列以继续。"));
       return;
     }
     if (!/^[ACGTUNRYSWKMBDHV.-]+$/.test(normalized)) {
-      setPasteError("序列包含不支持的字符。");
+      setPasteError(tr("序列包含不支持的字符。"));
       return;
     }
     setDoc({
@@ -398,7 +399,7 @@ function Editor({
     });
     setFilePath(null);
     setIsDirty(true);
-      setStatus("序列已添加", "success");
+      setStatus(tr("序列已添加"), "success");
     setShowPaste(false);
     setPasteSequence("");
     setPasteError(null);
@@ -455,7 +456,7 @@ function Editor({
     return (
       <div className="editor">
         <div className="editor-empty">
-          <p>Loading sequence…</p>
+          <p>{tr("正在加载序列…")}</p>
         </div>
       </div>
     );
@@ -504,27 +505,27 @@ function Editor({
           <div className="editor-start__intro">
             <span className="editor-start__icon" aria-hidden="true"><Dna /></span>
             <span className="editor-start__kicker" aria-hidden="true">GENECODE</span>
-            <h1 id="editor-start-title">添加序列开始编辑</h1>
-            <p>打开现有文件、粘贴序列，或加载 pUC19 示例。</p>
+            <h1 id="editor-start-title">{tr("添加序列开始编辑")}</h1>
+            <p>{tr("打开现有文件、粘贴序列，或加载 pUC19 示例。")}</p>
           </div>
           <div className="editor-start__actions">
             <button type="button" className="editor-start__action editor-start__action--primary" onClick={handleOpen}>
               <span className="editor-start__glyph" aria-hidden="true"><FolderOpen /></span>
-              <span><strong>打开序列文件</strong><small>GenBank、FASTA、SnapGene</small></span>
+              <span><strong>{tr("打开序列文件")}</strong><small>GenBank、FASTA、SnapGene</small></span>
             </button>
             <button type="button" className="editor-start__action" onClick={() => setShowPaste(true)}>
               <span className="editor-start__glyph" aria-hidden="true"><ClipboardPaste /></span>
-              <span><strong>粘贴序列</strong><small>DNA 或 RNA 文本</small></span>
+              <span><strong>{tr("粘贴序列")}</strong><small>{tr("DNA 或 RNA 文本")}</small></span>
             </button>
             {onImport && (
               <button type="button" className="editor-start__action" onClick={handleImport}>
                 <span className="editor-start__glyph" aria-hidden="true"><FileUp /></span>
-                <span><strong>导入记录</strong><small>一个或多个 FASTA 条目</small></span>
+                <span><strong>{tr("导入记录")}</strong><small>{tr("一个或多个 FASTA 条目")}</small></span>
               </button>
             )}
             <button type="button" className="editor-start__action" onClick={handleUseDemo}>
               <span className="editor-start__glyph" aria-hidden="true"><Dna /></span>
-              <span><strong>使用 pUC19 示例</strong><small>2,686 bp 环状载体</small></span>
+              <span><strong>{tr("使用 pUC19 示例")}</strong><small>{tr("2,686 bp 环状载体")}</small></span>
             </button>
           </div>
 
@@ -538,33 +539,33 @@ function Editor({
                 onMouseDown={(event) => event.stopPropagation()}
               >
                 <div className="paste-sequence__header">
-                  <h2 id="paste-sequence-title">粘贴序列</h2>
-                  <button type="button" onClick={() => setShowPaste(false)} aria-label="关闭粘贴序列对话框">×</button>
+                  <h2 id="paste-sequence-title">{tr("粘贴序列")}</h2>
+                  <button type="button" onClick={() => setShowPaste(false)} aria-label={tr("关闭粘贴序列对话框")}>×</button>
                 </div>
                 <label>
-                  <span>名称</span>
+                  <span>{tr("名称")}</span>
                   <input value={pasteName} onChange={(event) => setPasteName(event.target.value)} />
                 </label>
                 <label>
-                  <span>序列</span>
+                  <span>{tr("序列")}</span>
                   <textarea
                     value={pasteSequence}
                     onChange={(event) => {
                       setPasteSequence(event.target.value);
                       setPasteError(null);
                     }}
-                    placeholder="粘贴 DNA 或 RNA 碱基"
+                    placeholder={tr("粘贴 DNA 或 RNA 碱基")}
                     autoFocus
                   />
                 </label>
                 <label className="paste-sequence__check">
                   <input type="checkbox" checked={pasteCircular} onChange={(event) => setPasteCircular(event.target.checked)} />
-                  <span>环状分子</span>
+                  <span>{tr("环状分子")}</span>
                 </label>
                 {pasteError && <p className="paste-sequence__error">{pasteError}</p>}
                 <div className="paste-sequence__actions">
-                  <button type="button" className="editor-start__secondary" onClick={() => setShowPaste(false)}>取消</button>
-                  <button type="button" className="editor-start__primary" onClick={handlePasteSequence}>添加序列</button>
+                  <button type="button" className="editor-start__secondary" onClick={() => setShowPaste(false)}>{tr("取消")}</button>
+                  <button type="button" className="editor-start__primary" onClick={handlePasteSequence}>{tr("添加序列")}</button>
                 </div>
               </div>
             </div>,
@@ -573,7 +574,7 @@ function Editor({
           {showOpenFileDialog && (
             <OpenFileDialog
               onClose={() => setShowOpenFileDialog(false)}
-              onOpened={(openedPath) => setStatus(`已打开 ${openedPath}`, "success")}
+              onOpened={(openedPath) => setStatus(tr("已打开 {0}", openedPath), "success")}
               onFallbackUpload={() => void handleBrowserOpen()}
             />
           )}
@@ -584,11 +585,11 @@ function Editor({
 
   return (
     <div className="editor" ref={editorFrame}>
-      <h1 className="sr-only">{doc.name} — 序列编辑器</h1>
+      <h1 className="sr-only">{doc.name} {tr("— 序列编辑器")}</h1>
       {toolbarMount}
       <Suspense fallback={
         <div className="editor-empty">
-          <p>Loading sequence editor…</p>
+          <p>{tr("正在加载序列编辑器…")}</p>
         </div>
       }>
         {measured && viewToolbarTarget !== null && <OveEditorHost
@@ -630,7 +631,7 @@ function Editor({
       {showOpenFileDialog && (
         <OpenFileDialog
           onClose={() => setShowOpenFileDialog(false)}
-          onOpened={(openedPath) => setStatus(`已打开 ${openedPath}`, "success")}
+          onOpened={(openedPath) => setStatus(tr("已打开 {0}", openedPath), "success")}
           onFallbackUpload={() => void handleBrowserOpen()}
         />
       )}

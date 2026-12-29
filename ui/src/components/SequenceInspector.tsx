@@ -1,3 +1,4 @@
+import { tr } from "../i18n/messages";
 import { useEffect, useMemo, useState } from "react";
 import {
   Copy,
@@ -60,7 +61,7 @@ function SelectionSummary({ selection }: { selection: SequenceSelection }) {
   return (
     <dl className="inspector-summary">
       <div>
-        <dt>坐标</dt>
+        <dt>{tr("坐标")}</dt>
         <dd>
           {selection.wrapsOrigin
             ? `${selection.start + 1}–end / 1–${selection.end}`
@@ -68,7 +69,7 @@ function SelectionSummary({ selection }: { selection: SequenceSelection }) {
         </dd>
       </div>
       <div>
-        <dt>长度</dt>
+        <dt>{tr("长度")}</dt>
         <dd>{selection.length.toLocaleString()} bp</dd>
       </div>
       <div>
@@ -129,21 +130,21 @@ export function SequenceInspector({
   const copyText = async (text: string, label: string) => {
     try {
       await navigator.clipboard.writeText(text);
-      setMessage(`${label} 已复制`);
+      setMessage(tr("{0} 已复制", label));
     } catch {
-      setMessage("剪贴板不可用");
+      setMessage(tr("剪贴板不可用"));
     }
   };
 
   if (!doc) {
-    return <p className="sidebar-empty">打开序列以检查。</p>;
+    return <p className="sidebar-empty">{tr("打开序列以检查。")}</p>;
   }
 
   if (!selection) {
     return (
       <div className="inspector-empty">
-        <strong>未选中</strong>
-        <p>在图谱或序列视图中点击特征，或拖动选择碱基。</p>
+        <strong>{tr("未选中")}</strong>
+        <p>{tr("在图谱或序列视图中点击特征，或拖动选择碱基。")}</p>
       </div>
     );
   }
@@ -161,7 +162,7 @@ export function SequenceInspector({
       end <= start ||
       end > doc.sequence.length
     ) {
-      setMessage("请检查名称、类型和坐标");
+      setMessage(tr("请检查名称、类型和坐标"));
       return;
     }
     // The first GenBank /label wins on import. Preserve aliases and all other qualifiers.
@@ -179,12 +180,12 @@ export function SequenceInspector({
       strand: featureDraft.strand,
       ...(featureDraft.color !== resolveDisplayColor(feature) ? { color: featureDraft.color } : {}),
     });
-    setMessage("注释已更新");
+    setMessage(tr("注释已更新"));
   };
 
   const addAnnotation = () => {
     if (!annotationName.trim() || !annotationType.trim()) {
-      setMessage("请输入注释名称和类型");
+      setMessage(tr("请输入注释名称和类型"));
       return;
     }
     onAddFeature({
@@ -194,94 +195,94 @@ export function SequenceInspector({
     });
     setAnnotationName("");
     setShowAnnotationForm(false);
-    setMessage("注释已添加");
+    setMessage(tr("注释已添加"));
   };
 
   return (
     <div className="sequence-inspector">
       <div className="inspector-heading">
-        <strong>{feature ? feature.name || "未命名注释" : "选中区域"}</strong>
-        <span>{feature ? feature.type : selection.wrapsOrigin ? "跨原点选区" : "序列选区"}</span>
+        <strong>{feature ? feature.name || tr("未命名注释") : tr("选中区域")}</strong>
+        <span>{feature ? feature.type : selection.wrapsOrigin ? tr("跨原点选区") : tr("序列选区")}</span>
       </div>
 
       <SelectionSummary selection={selection} />
 
       {primerDetails && (
-        <section className="inspector-primer" aria-label="引物详情">
+        <section className="inspector-primer" aria-label={tr("引物详情")}>
           <div className="inspector-primer__header">
-            <strong>引物详情</strong>
+            <strong>{tr("引物详情")}</strong>
             {primerDetails.direction && <span>{primerDetails.direction}</span>}
           </div>
           {primerDetails.sequence && <code>{primerDetails.sequence}</code>}
           <dl>
-            {primerDetails.tm && <div><dt>{primerDetails.tmMethod ? "结合核心 Tm" : "Tm"}</dt><dd title={primerDetails.tmMethod ?? undefined}>{primerDetails.tm} ℃</dd></div>}
+            {primerDetails.tm && <div><dt>{primerDetails.tmMethod ? tr("结合核心 Tm") : "Tm"}</dt><dd title={primerDetails.tmMethod ?? undefined}>{primerDetails.tm} ℃</dd></div>}
             {primerDetails.gc && <div><dt>GC</dt><dd>{primerDetails.gc}%</dd></div>}
-            {primerDetails.bindingSequence && <div><dt>结合核心</dt><dd><code>{primerDetails.bindingSequence}</code></dd></div>}
-            {primerDetails.ledgerId && <div><dt>台账编号</dt><dd>{primerDetails.ledgerId}</dd></div>}
+            {primerDetails.bindingSequence && <div><dt>{tr("结合核心")}</dt><dd><code>{primerDetails.bindingSequence}</code></dd></div>}
+            {primerDetails.ledgerId && <div><dt>{tr("台账编号")}</dt><dd>{primerDetails.ledgerId}</dd></div>}
           </dl>
         </section>
       )}
 
-      <div className="inspector-actions" aria-label="选区操作">
-        <button type="button" onClick={() => copyText(selection.sequence, "正向序列")}>
+      <div className="inspector-actions" aria-label={tr("选区操作")}>
+        <button type="button" onClick={() => copyText(selection.sequence, tr("正向序列"))}>
           <Copy aria-hidden="true" />
-          正向
+          {tr("正向")}
         </button>
-        <button type="button" onClick={() => copyText(reverseComplement(selection.sequence), "反向互补")}>
+        <button type="button" onClick={() => copyText(reverseComplement(selection.sequence), tr("反向互补"))}>
           <Copy aria-hidden="true" />
-          反向互补
+          {tr("反向互补")}
         </button>
-        <button type="button" onClick={() => copyText(translation, "翻译")} disabled={!translation}>
+        <button type="button" onClick={() => copyText(translation, tr("翻译"))} disabled={!translation}>
           <Languages aria-hidden="true" />
-          翻译
+          {tr("翻译")}
         </button>
         <button type="button" onClick={onExtractSelection}>
           <FilePlus2 aria-hidden="true" />
-          新建序列
+          {tr("新建序列")}
         </button>
       </div>
 
       {feature && featureDraft ? (
         <form className="inspector-form" onSubmit={(event) => { event.preventDefault(); saveFeature(); }}>
           <label>
-            <span>名称</span>
+            <span>{tr("名称")}</span>
             <input value={featureDraft.name} onChange={(event) => setFeatureDraft({ ...featureDraft, name: event.target.value })} />
           </label>
           <label>
-            <span>类型</span>
+            <span>{tr("类型")}</span>
             <input value={featureDraft.type} onChange={(event) => setFeatureDraft({ ...featureDraft, type: event.target.value })} />
           </label>
           <div className="inspector-form__row">
             <label>
-              <span>起始</span>
+              <span>{tr("起始")}</span>
               <input type="number" min="1" max={doc.sequence.length} value={featureDraft.start} onChange={(event) => setFeatureDraft({ ...featureDraft, start: event.target.value })} />
             </label>
             <label>
-              <span>终止</span>
+              <span>{tr("终止")}</span>
               <input type="number" min="1" max={doc.sequence.length} value={featureDraft.end} onChange={(event) => setFeatureDraft({ ...featureDraft, end: event.target.value })} />
             </label>
           </div>
           <div className="inspector-form__row">
             <label>
-              <span>链</span>
+              <span>{tr("链")}</span>
               <select value={featureDraft.strand} onChange={(event) => setFeatureDraft({ ...featureDraft, strand: Number(event.target.value) as Strand })}>
-                <option value={1}>正向</option>
-                <option value={-1}>反向</option>
+                <option value={1}>{tr("正向")}</option>
+                <option value={-1}>{tr("反向")}</option>
               </select>
             </label>
             <label>
-              <span>颜色</span>
+              <span>{tr("颜色")}</span>
               <input className="inspector-color" type="color" value={featureDraft.color} onChange={(event) => setFeatureDraft({ ...featureDraft, color: event.target.value })} />
             </label>
           </div>
           <div className="inspector-form__actions">
-            <button type="submit" className="inspector-primary" title="更新当前文档，再点顶部保存写入文件">
+            <button type="submit" className="inspector-primary" title={tr("更新当前文档，再点顶部保存写入文件")}>
               <Save aria-hidden="true" />
-              保存更改
+              {tr("保存更改")}
             </button>
             <button type="button" className="inspector-danger" onClick={() => onDeleteFeature(feature.id)}>
               <Trash2 aria-hidden="true" />
-              删除
+              {tr("删除")}
             </button>
           </div>
         </form>
@@ -290,25 +291,25 @@ export function SequenceInspector({
           {!showAnnotationForm ? (
             <button type="button" className="inspector-add" onClick={() => setShowAnnotationForm(true)}>
               <Plus aria-hidden="true" />
-              添加注释
+              {tr("添加注释")}
             </button>
           ) : (
             <div className="inspector-form">
               <label>
-                <span>名称</span>
-                <input autoFocus value={annotationName} onChange={(event) => setAnnotationName(event.target.value)} placeholder="例如：启动子" />
+                <span>{tr("名称")}</span>
+                <input autoFocus value={annotationName} onChange={(event) => setAnnotationName(event.target.value)} placeholder={tr("例如：启动子")} />
               </label>
               <label>
-                <span>类型</span>
+                <span>{tr("类型")}</span>
                 <input value={annotationType} onChange={(event) => setAnnotationType(event.target.value)} />
               </label>
               <label>
-                <span>颜色</span>
+                <span>{tr("颜色")}</span>
                 <input className="inspector-color" type="color" value={annotationColor} onChange={(event) => setAnnotationColor(event.target.value)} />
               </label>
               <div className="inspector-form__actions">
-                <button type="button" className="inspector-primary" onClick={addAnnotation}>添加</button>
-                <button type="button" onClick={() => setShowAnnotationForm(false)}>取消</button>
+                <button type="button" className="inspector-primary" onClick={addAnnotation}>{tr("添加")}</button>
+                <button type="button" onClick={() => setShowAnnotationForm(false)}>{tr("取消")}</button>
               </div>
             </div>
           )}

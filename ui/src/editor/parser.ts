@@ -12,6 +12,7 @@
  * Conversion: canonical end = parser end + 1
  */
 
+import { tr } from "../i18n/messages";
 import {
   genbankToJson,
   fastaToJson,
@@ -40,13 +41,13 @@ export function convertFeature(
   // Validate: start/end must be finite integers
   if (!Number.isInteger(f.start) || !Number.isInteger(f.end)) {
     throw new Error(
-      `注释「${label}」的起点和终点必须是整数`,
+      tr("注释「{0}」的起点和终点必须是整数", label),
     );
   }
   // Validate: start must not be negative
   if (f.start < 0) {
     throw new Error(
-      `注释「${label}」的起点（${f.start}）不能是负数`,
+      tr("注释「{0}」的起点（{1}）不能是负数", label, f.start),
     );
   }
   // A joined / origin-spanning location (inclusive end before start) is only
@@ -54,19 +55,19 @@ export function convertFeature(
   const wraps = f.end < f.start;
   if (wraps && !circular) {
     throw new Error(
-      `注释「${label}」的终点（${f.end}）在线性序列上早于起点（${f.start}）`,
+      tr("注释「{0}」的终点（{1}）在线性序列上早于起点（{2}）", label, f.end, f.start),
     );
   }
   // Validate: start must be inside the sequence
   if (f.start >= sequenceLength) {
     throw new Error(
-      `注释「${label}」的起点（${f.start}）超出了序列长度（${sequenceLength}）`,
+      tr("注释「{0}」的起点（{1}）超出了序列长度（{2}）", label, f.start, sequenceLength),
     );
   }
   // Validate: inclusive end must be inside the sequence
   if (f.end >= sequenceLength) {
     throw new Error(
-      `注释「${label}」的终点（${f.end}）超出了序列长度（${sequenceLength}）`,
+      tr("注释「{0}」的终点（{1}）超出了序列长度（{2}）", label, f.end, sequenceLength),
     );
   }
 
@@ -114,8 +115,8 @@ export function convertFeature(
 export function describeGenBankWarning(message: string): string {
   const adjusted = /Invalid feature (start|end):\s*(\d+) detected for (.+?) and set to (\d+)/.exec(message);
   if (adjusted) {
-    const side = adjusted[1] === "start" ? "起点" : "终点";
-    return `注释「${adjusted[3]}」的${side}（${adjusted[2]}）超出序列范围，已调整为 ${adjusted[4]}`;
+    const side = adjusted[1] === "start" ? tr("起点") : tr("终点");
+    return tr("注释「{0}」的{1}（{2}）超出序列范围，已调整为 {3}", adjusted[3], side, adjusted[2], adjusted[4]);
   }
   return message;
 }
@@ -127,35 +128,35 @@ export function describeGenBankWarning(message: string): string {
  */
 export function parseGenBank(text: string, onWarnings?: (messages: string[]) => void): SequenceDocument {
   if (!text || text.trim().length === 0) {
-    throw new Error("GenBank 文件是空的");
+    throw new Error(tr("GenBank 文件是空的"));
   }
 
   const results = genbankToJson(text, { primersAsFeatures: true });
 
   if (!results || results.length === 0) {
-    throw new Error("无法从 GenBank 文件里读出序列");
+    throw new Error(tr("无法从 GenBank 文件里读出序列"));
   }
 
   const result = results[0];
 
   if (!result) {
-    throw new Error("GenBank 文件的解析结果是空的");
+    throw new Error(tr("GenBank 文件的解析结果是空的"));
   }
 
   if (!result.success) {
-    const msgs = result.messages?.join("; ") ?? "未知原因";
-    throw new Error(`GenBank 解析失败：${msgs}`);
+    const msgs = result.messages?.join("; ") ?? tr("未知原因");
+    throw new Error(tr("GenBank 解析失败：{0}", msgs));
   }
 
   const ps = result.parsedSequence;
 
   if (!ps) {
-    throw new Error("GenBank 文件里没有可用的序列");
+    throw new Error(tr("GenBank 文件里没有可用的序列"));
   }
 
   if (!ps.sequence || ps.sequence.length === 0) {
     throw new Error(
-      `GenBank 记录「${ps.name ?? "未命名"}」里没有序列数据`,
+      tr("GenBank 记录「{0}」里没有序列数据", ps.name ?? tr("未命名")),
     );
   }
 
@@ -172,7 +173,7 @@ export function parseGenBank(text: string, onWarnings?: (messages: string[]) => 
   }
 
   return {
-    name: ps.name ?? "未命名",
+    name: ps.name ?? tr("未命名"),
     sequence: ps.sequence.toUpperCase(),
     circular: ps.circular ?? false,
     features,
@@ -202,48 +203,48 @@ export function fastaTopology(text: string): "circular" | "linear" | null {
  */
 export function parseFasta(text: string, onWarnings?: (messages: string[]) => void): SequenceDocument {
   if (!text || text.trim().length === 0) {
-    throw new Error("FASTA 文件是空的");
+    throw new Error(tr("FASTA 文件是空的"));
   }
 
   const results = fastaToJson(text);
 
   if (!results || results.length === 0) {
-    throw new Error("无法从 FASTA 文件里读出序列");
+    throw new Error(tr("无法从 FASTA 文件里读出序列"));
   }
 
   if (results.length > 1) {
     throw new Error(
-      "这个 FASTA 文件里有多条序列。这里一次只能打开一条；多条序列请用「导入记录」。",
+      tr("这个 FASTA 文件里有多条序列。这里一次只能打开一条；多条序列请用「导入记录」。"),
     );
   }
 
   const result = results[0];
 
   if (!result) {
-    throw new Error("FASTA 文件的解析结果是空的");
+    throw new Error(tr("FASTA 文件的解析结果是空的"));
   }
 
   if (!result.success) {
-    const msgs = result.messages?.join("; ") ?? "未知原因";
-    throw new Error(`FASTA 解析失败：${msgs}`);
+    const msgs = result.messages?.join("; ") ?? tr("未知原因");
+    throw new Error(tr("FASTA 解析失败：{0}", msgs));
   }
 
   const ps = result.parsedSequence;
 
   if (!ps) {
-    throw new Error("FASTA 文件里没有可用的序列");
+    throw new Error(tr("FASTA 文件里没有可用的序列"));
   }
 
   if (!ps.sequence || ps.sequence.length === 0) {
     throw new Error(
-      `FASTA 记录「${ps.name ?? "未命名"}」里没有序列数据`,
+      tr("FASTA 记录「{0}」里没有序列数据", ps.name ?? tr("未命名")),
     );
   }
 
   const topology = fastaTopology(text);
-  if (topology === null) onWarnings?.(["FASTA 不含拓扑信息，已按线性导入"]);
+  if (topology === null) onWarnings?.([tr("FASTA 不含拓扑信息，已按线性导入")]);
   return {
-    name: (ps.name ?? "未命名").replace(/\s*\[topology\s*=\s*(?:circular|linear)\]\s*$/i, "") || "未命名",
+    name: (ps.name ?? tr("未命名")).replace(/\s*\[topology\s*=\s*(?:circular|linear)\]\s*$/i, "") || tr("未命名"),
     sequence: ps.sequence.toUpperCase(),
     circular: topology === "circular",
     features: [],
@@ -352,7 +353,7 @@ export async function parseSnapGene(
   filename = "sequence.dna",
 ): Promise<SequenceDocument> {
   if (!(bytes instanceof Uint8Array) || bytes.byteLength === 0) {
-    throw new Error("SnapGene 文件是空的");
+    throw new Error(tr("SnapGene 文件是空的"));
   }
 
   const binary = Uint8Array.from(bytes).buffer;
@@ -360,25 +361,25 @@ export async function parseSnapGene(
   const results = await snapgeneToJson(file, { fileName: filename });
 
   if (!results || results.length === 0) {
-    throw new Error("无法从 SnapGene 文件里读出序列");
+    throw new Error(tr("无法从 SnapGene 文件里读出序列"));
   }
 
   const result = results[0];
   if (!result) {
-    throw new Error("SnapGene 文件的解析结果是空的");
+    throw new Error(tr("SnapGene 文件的解析结果是空的"));
   }
   if (!result.success) {
-    const msgs = result.messages?.join("; ") ?? "未知原因";
-    throw new Error(`SnapGene 解析失败：${msgs}`);
+    const msgs = result.messages?.join("; ") ?? tr("未知原因");
+    throw new Error(tr("SnapGene 解析失败：{0}", msgs));
   }
 
   const ps = result.parsedSequence;
   if (!ps) {
-    throw new Error("SnapGene 文件里没有可用的序列");
+    throw new Error(tr("SnapGene 文件里没有可用的序列"));
   }
   if (!ps.sequence || ps.sequence.length === 0) {
     throw new Error(
-      `SnapGene 记录「${ps.name ?? "未命名"}」里没有序列数据`,
+      tr("SnapGene 记录「{0}」里没有序列数据", ps.name ?? tr("未命名")),
     );
   }
 
@@ -405,7 +406,7 @@ export async function parseSnapGene(
   const fallbackName =
     normalizedFilename
       .slice(normalizedFilename.lastIndexOf("/") + 1)
-      .replace(/\.dna$/i, "") || "未命名";
+      .replace(/\.dna$/i, "") || tr("未命名");
   // Coerce to string: bio-parsers' notes XML goes through fast-xml-parser,
   // whose parseTagValue coerces purely numeric names (e.g. "123", "0") to
   // numbers — optional chaining would then crash or silently drop them.
@@ -435,13 +436,13 @@ export async function parseSnapGene(
  */
 export function parseMultiFasta(text: string): SequenceDocument[] {
   if (!text || text.trim().length === 0) {
-    throw new Error("FASTA 文件是空的");
+    throw new Error(tr("FASTA 文件是空的"));
   }
 
   const results = fastaToJson(text);
 
   if (!results || results.length === 0) {
-    throw new Error("无法从 FASTA 文件里读出序列");
+    throw new Error(tr("无法从 FASTA 文件里读出序列"));
   }
 
   const docs: SequenceDocument[] = [];
@@ -450,7 +451,7 @@ export function parseMultiFasta(text: string): SequenceDocument[] {
     const ps = result.parsedSequence;
     if (!ps.sequence || ps.sequence.length === 0) continue;
     docs.push({
-      name: ps.name ?? `序列 ${docs.length + 1}`,
+      name: ps.name ?? tr("序列 {0}", docs.length + 1),
       sequence: ps.sequence.toUpperCase(),
       circular: false,
       features: [],
@@ -458,7 +459,7 @@ export function parseMultiFasta(text: string): SequenceDocument[] {
   }
 
   if (docs.length === 0) {
-    throw new Error("FASTA 文件里没有找到有效的序列");
+    throw new Error(tr("FASTA 文件里没有找到有效的序列"));
   }
 
   return docs;

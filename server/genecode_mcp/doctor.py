@@ -35,11 +35,15 @@ async def check(client: str, expected: str) -> None:
             resource = (await session.read_resource(uri)).contents[0]
             if "__GENECODE_MCP_APP__=true" not in resource.text:
                 raise RuntimeError("The packaged editor is missing.")
+            if 'name="genecode-language"' not in resource.text or "Attach selection" not in resource.text:
+                raise RuntimeError("Bilingual editor resources are missing.")
             if client == "deepseek":
                 if any(name.startswith("app_") for name in tools):
                     raise RuntimeError("Unexpected editor-only tools on the DeepSeek agent connection.")
                 if not (Path(__file__).parent / "dsh_panel" / "client.js").is_file():
                     raise RuntimeError("DeepSeek Harness panel is missing.")
+            elif "app_language" not in tools or (tools["app_language"].meta or {}).get("ui", {}).get("visibility") != ["app"]:
+                raise RuntimeError("The language preference must be available only to the editor.")
             elif (tools["genecode_open"].meta or {}).get("ui", {}).get("resourceUri") != uri:
                 raise RuntimeError("Editor declaration does not match the packaged resource.")
             print(f"PASS GeneCode {expected} / {client} / isolated MCP stdio handshake and UI resource. Desktop UI not tested.")

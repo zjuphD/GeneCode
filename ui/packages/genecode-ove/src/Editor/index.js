@@ -1,3 +1,4 @@
+import { useChineseUI } from "../useChineseUI";
 import { debounce, find, get, some, isArray } from "lodash-es";
 import { showContextMenu } from "@teselagen/ui";
 import {
@@ -757,7 +758,7 @@ export class Editor extends React.Component {
                                     </Tooltip>
                                   </div>
                                 )}
-                                {nameToShow}
+                                <MapTabLabel id={id} label={nameToShow} />
                                 {canClose && (
                                   <Icon
                                     icon="small-cross"
@@ -1010,3 +1011,9 @@ export default compose(
   ),
   withHandlers({ handleSave, importSequenceFromFile })
 )(Editor);
+
+// GeneCode: keep the internal tab identity and CSS classes independent of the language.
+function MapTabLabel({ id, label }) {
+  const zh = useChineseUI();
+  return zh && ({ circular: "环形图谱", rail: "线性图谱", sequence: "序列视图" })[id] || label;
+}

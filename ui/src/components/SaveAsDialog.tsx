@@ -6,6 +6,7 @@
  * silently be re-saved as GenBank. This dialog asks for the format up front
  * and shows exactly what the chosen format drops (lossy export warning).
  */
+import { tr } from "../i18n/messages";
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { AlertTriangle, FileDown, X } from "lucide-react";
@@ -99,12 +100,12 @@ export function SaveAsDialog({
         <div className="save-as-dialog__header">
           <span className="save-as-dialog__title-row">
             <FileDown aria-hidden="true" />
-            <h2 id="save-as-dialog-title">另存为</h2>
+            <h2 id="save-as-dialog-title">{tr("另存为")}</h2>
           </span>
           <button
             type="button"
             className="save-as-dialog__close"
-            aria-label="取消保存"
+            aria-label={tr("取消保存")}
             onClick={onCancel}
           >
             <X aria-hidden="true" />
@@ -112,7 +113,7 @@ export function SaveAsDialog({
         </div>
 
         <label className="save-as-dialog__field">
-          <span className="save-as-dialog__label">文件名</span>
+          <span className="save-as-dialog__label">{tr("文件名")}</span>
           <div className="save-as-dialog__input-group">
             <input
               type="text"
@@ -128,8 +129,8 @@ export function SaveAsDialog({
         </label>
 
         <fieldset className="save-as-dialog__field">
-          <legend className="save-as-dialog__label">格式</legend>
-          <div className="save-as-dialog__formats" role="radiogroup" aria-label="导出格式">
+          <legend className="save-as-dialog__label">{tr("格式")}</legend>
+          <div className="save-as-dialog__formats" role="radiogroup" aria-label={tr("导出格式")}>
             {OPTIONS.map((option) => (
               <label key={option.format} className="save-as-dialog__format">
                 <input
@@ -147,7 +148,7 @@ export function SaveAsDialog({
 
         {mcpSaveDir && (format === "genbank" || format === "fasta") && (
           <div className="save-as-dialog__path-hint">
-            将保存至 <code>{filename.startsWith("/") ? filename : `${mcpSaveDir.replace(/\/$/, "")}/${filename}`}</code>
+            {tr("将保存至")} <code>{filename.startsWith("/") ? filename : `${mcpSaveDir.replace(/\/$/, "")}/${filename}`}</code>
           </div>
         )}
 
@@ -155,7 +156,7 @@ export function SaveAsDialog({
           <div className="save-as-dialog__lossy" role="alert">
             <AlertTriangle aria-hidden="true" />
             <div>
-              <strong>该格式会丢失部分数据</strong>
+              <strong>{tr("该格式会丢失部分数据")}</strong>
               <ul>
                 {losses.map((loss) => (
                   <li key={loss.field}>{loss.description}</li>
@@ -167,7 +168,7 @@ export function SaveAsDialog({
 
         <div className="save-as-dialog__actions">
           <button type="button" className="save-as-dialog__cancel" onClick={onCancel}>
-            取消
+            {tr("取消")}
           </button>
           <button
             type="button"
@@ -175,7 +176,7 @@ export function SaveAsDialog({
             onClick={submit}
             disabled={!fileName.trim()}
           >
-            保存
+            {tr("保存")}
           </button>
         </div>
       </div>

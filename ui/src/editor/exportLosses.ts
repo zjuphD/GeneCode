@@ -6,6 +6,7 @@
  * features and qualifiers but has no accession/version fields; GenBank keeps
  * the whole canonical model.
  */
+import { tr } from "../i18n/messages";
 import type { SequenceDocument } from "../types";
 import type { SequenceFileFormat } from "./fileFormats";
 
@@ -32,14 +33,14 @@ export function getExportLosses(
     if (featureCount > 0) {
       losses.push({
         field: "features",
-        description: `${featureCount} 个特征注解（含引物/标签及 qualifiers）不会写入 FASTA`,
+        description: tr("{0} 个特征注解（含引物/标签及 qualifiers）不会写入 FASTA", featureCount),
       });
     }
     // 环状拓扑写在 FASTA 头的 [topology=circular] 标记里，导出不再算作丢失。
     if (doc.accession || doc.version) {
       losses.push({
         field: "accession",
-        description: `accession${doc.version ? ` / version（${doc.accession ?? "—"}/${doc.version}）` : `（${doc.accession}）`}不会写入 FASTA`,
+        description: tr("accession{0}不会写入 FASTA", doc.version ? ` / version（${doc.accession ?? "—"}/${doc.version}）` : `（${doc.accession}）`),
       });
     }
   }
@@ -47,7 +48,7 @@ export function getExportLosses(
   if (format === "snapgene" && (doc.accession || doc.version)) {
     losses.push({
       field: "accession",
-      description: `accession / version（${doc.accession ?? "—"}/${doc.version ?? "—"}）在 SnapGene .dna 中无对应字段`,
+      description: tr("accession / version（{0}/{1}）在 SnapGene .dna 中无对应字段", doc.accession ?? "—", doc.version ?? "—"),
     });
   }
 

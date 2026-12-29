@@ -2,6 +2,7 @@
  * Host command channel shared by the app, lazy editor host, and MCP App bridge.
  * Each request executes at most once for this frame's lifetime.
  */
+import { tr } from "../i18n/messages";
 import type { EditorUiState } from "./editorUiState";
 
 export type AgentCommandReceipt = {
@@ -82,20 +83,20 @@ function reply(host: Window, payload: Record<string, unknown>): void {
 }
 
 function jsonValue(value: unknown, depth = 0): unknown {
-  if (depth > 32) throw new Error("命令参数嵌套过深");
+  if (depth > 32) throw new Error(tr("命令参数嵌套过深"));
   if (value === null || typeof value === "string" || typeof value === "boolean") return value;
   if (typeof value === "number" && Number.isFinite(value)) return value;
   if (Array.isArray(value)) return value.map((row) => jsonValue(row, depth + 1));
   if (typeof value === "object" && value !== null) {
     const prototype: unknown = Object.getPrototypeOf(value);
-    if (prototype !== Object.prototype && prototype !== null) throw new Error("命令参数须为 JSON 对象");
+    if (prototype !== Object.prototype && prototype !== null) throw new Error(tr("命令参数须为 JSON 对象"));
     return Object.fromEntries(
       Object.keys(value)
         .sort()
         .map((key) => [key, jsonValue((value as Record<string, unknown>)[key], depth + 1)]),
     );
   }
-  throw new Error("命令参数须为有限 JSON 值");
+  throw new Error(tr("命令参数须为有限 JSON 值"));
 }
 
 function onMessage(event: MessageEvent): void {
@@ -108,7 +109,7 @@ function onMessage(event: MessageEvent): void {
   const requestId = typeof message.requestId === "string" ? message.requestId : "";
   const fail = (error: string) => reply(host, { type: COMMAND_RESULT_MESSAGE, requestId, ok: false, error });
   if (!requestId.trim() || requestId.length > 256) {
-    fail("需要有效 requestId；未执行命令");
+    fail(tr("需要有效 requestId；未执行命令"));
     return;
   }
   const command = typeof message.command === "string" ? message.command : "";
@@ -116,7 +117,7 @@ function onMessage(event: MessageEvent): void {
   let signature: string;
   try {
     const input = message.args === undefined ? {} : message.args;
-    if (typeof input !== "object" || input === null || Array.isArray(input)) throw new Error("args 须为 JSON 对象");
+    if (typeof input !== "object" || input === null || Array.isArray(input)) throw new Error(tr("args 须为 JSON 对象"));
     args = jsonValue(input) as Record<string, unknown>;
     signature = JSON.stringify({ command, args });
   } catch (error: unknown) {
@@ -125,12 +126,12 @@ function onMessage(event: MessageEvent): void {
   }
   const existing = requests.get(requestId);
   if (existing) {
-    if (existing.signature !== signature) fail("requestId 已用于不同命令；未执行重复请求");
+    if (existing.signature !== signature) fail(tr("requestId 已用于不同命令；未执行重复请求"));
     else if (existing.response) reply(host, existing.response);
     return;
   }
   if (requests.size >= MAX_REQUESTS) {
-    fail("本编辑器请求记录已满；请重新打开编辑器并关联文档");
+    fail(tr("本编辑器请求记录已满；请重新打开编辑器并关联文档"));
     return;
   }
   const entry: { signature: string; response?: Record<string, unknown> } = { signature };
@@ -149,7 +150,7 @@ function onMessage(event: MessageEvent): void {
   };
   const handler = handlers.get(command);
   if (!handler) {
-    finish({ ok: false, error: `未知命令 "${command}"；可用命令：${listAgentCommands().join(", ") || "（无）"}` });
+    finish({ ok: false, error: tr("未知命令 \"{0}\"；可用命令：{1}", command, listAgentCommands().join(", ") || tr("（无）")) });
     return;
   }
   void Promise.resolve()

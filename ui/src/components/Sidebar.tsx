@@ -5,6 +5,7 @@
  * Bottom section: one filterable annotation list for the active project.
  */
 
+import { tr } from "../i18n/messages";
 import { useMemo, useState, useCallback, useEffect, useRef } from "react";
 import { FileText, FolderOpen, History, Info, List, Pencil, Plus, Save, Search, Trash2 } from "lucide-react";
 import { safeGetStorageItem, safeSetStorageItem } from "../platform/safeStorage";
@@ -46,13 +47,13 @@ interface SidebarProps {
 }
 
 const FILTERS: Array<{ id: AnnotationFilter; label: string }> = [
-  { id: "all", label: "全部" },
-  { id: "primers", label: "引物" },
-  { id: "restriction", label: "酶切位点" },
+  { id: "all", get label() { return tr("全部"); } },
+  { id: "primers", get label() { return tr("引物"); } },
+  { id: "restriction", get label() { return tr("酶切位点"); } },
 ];
 
 function featureLabel(feature: SequenceFeature): string {
-  return feature.name || feature.type || "未命名特征";
+  return feature.name || feature.type || tr("未命名特征");
 }
 
 function FeatureList({
@@ -80,7 +81,7 @@ function FeatureList({
                 : "sidebar-feature"}
               onClick={() => onSelect?.(feature)}
               aria-pressed={selection?.start === feature.start && selection.end === feature.end}
-              title={`在编辑器中选中 ${featureLabel(feature)}`}
+              title={tr("在编辑器中选中 {0}", featureLabel(feature))}
             >
               <span className="sidebar-feature__name">
                 <i
@@ -96,7 +97,7 @@ function FeatureList({
         ))}
       </ul>
       {items.length > visible.length && (
-        <p className="sidebar-list-note">共 {items.length} 个注释，显示前 50 个</p>
+        <p className="sidebar-list-note">{tr("共")} {items.length} {tr("个注释，显示前 50 个")}</p>
       )}
     </>
   );
@@ -156,7 +157,7 @@ function ProjectItem({
             <span className="sidebar-project__content">
               <span className="sidebar-project__name" title={project.name}>{project.name}</span>
               <small className="sidebar-project__meta">
-                {project.doc.sequence.length.toLocaleString()} bp · {project.doc.circular ? "环状" : "线性"}
+                {project.doc.sequence.length.toLocaleString()} bp · {project.doc.circular ? tr("环状") : tr("线性")}
               </small>
             </span>
           </button>
@@ -164,7 +165,7 @@ function ProjectItem({
             <button
               type="button"
               className="sidebar-project__action"
-              title="重命名"
+              title={tr("重命名")}
               onClick={(e) => {
                 e.stopPropagation();
                 setEditName(project.name);
@@ -178,32 +179,32 @@ function ProjectItem({
                 <button
                   type="button"
                   className="sidebar-project__confirm-del"
-                  title="确认删除"
+                  title={tr("确认删除")}
                   onClick={(e) => {
                     e.stopPropagation();
                     setConfirmingDelete(false);
                     onDelete();
                   }}
                 >
-                  删除
+                  {tr("删除")}
                 </button>
                 <button
                   type="button"
                   className="sidebar-project__cancel-del"
-                  title="取消"
+                  title={tr("取消")}
                   onClick={(e) => {
                     e.stopPropagation();
                     setConfirmingDelete(false);
                   }}
                 >
-                  取消
+                  {tr("取消")}
                 </button>
               </>
             ) : (
               <button
                 type="button"
                 className="sidebar-project__action sidebar-project__action--danger"
-                title="删除"
+                title={tr("删除")}
                 onClick={(e) => {
                   e.stopPropagation();
                   setConfirmingDelete(true);
@@ -312,10 +313,10 @@ function Sidebar({
     );
   }, [projectQuery, projects]);
   const emptyMessage = activeFilter === "primers"
-    ? "没有已保存的引物注释。"
+    ? tr("没有已保存的引物注释。")
     : activeFilter === "restriction"
-      ? "没有已保存的酶切位点注释。"
-      : "此序列没有注释。";
+      ? tr("没有已保存的酶切位点注释。")
+      : tr("此序列没有注释。");
 
   const sidebarStyle = sidebarWidth ? { width: `${sidebarWidth}px` } : undefined;
   const selectedFeature = useMemo(() => {
@@ -343,27 +344,27 @@ function Sidebar({
   };
 
   return (
-    <aside className="sidebar" style={sidebarStyle} aria-label="序列文库">
+    <aside className="sidebar" style={sidebarStyle} aria-label={tr("序列文库")}>
       <div
         className="sidebar__resize-handle"
         onMouseDown={handleResizeStart}
-        title="拖动调整宽度"
+        title={tr("拖动调整宽度")}
       />
       {/* Sequence library */}
       <div className="sidebar-header">
         <span className="sidebar-header__context" title={doc?.name}>
-          {showLibrary ? "序列文库" : doc?.name || "序列详情"}
+          {showLibrary ? tr("序列文库") : doc?.name || tr("序列详情")}
         </span>
         {activeSection !== "annotations" && (
           <button
             type="button"
             className="sidebar-header__library-toggle"
-            aria-label={showLibrary ? "收起序列文件" : "展开序列文件"}
+            aria-label={showLibrary ? tr("收起序列文件") : tr("展开序列文件")}
             aria-expanded={showLibrary}
             onClick={() => setLibraryDetailsOpen(!libraryDetailsOpen)}
           >
             <FolderOpen aria-hidden="true" />
-            <span>文件</span>
+            <span>{tr("文件")}</span>
           </button>
         )}
       </div>
@@ -374,56 +375,56 @@ function Sidebar({
           type="search"
           value={projectQuery}
           onChange={(event) => setProjectQuery(event.target.value)}
-          placeholder="搜索并筛选文件"
-          aria-label="搜索并筛选文件"
+          placeholder={tr("搜索并筛选文件")}
+          aria-label={tr("搜索并筛选文件")}
         />
         {projectQuery && (
           <button
             type="button"
             className="sidebar-project-search__clear"
             onClick={() => setProjectQuery("")}
-            aria-label="清除文件搜索"
-            title="清除搜索"
+            aria-label={tr("清除文件搜索")}
+            title={tr("清除搜索")}
           >
             ×
           </button>
         )}
       </div>
-      <div className="sidebar-library-actions" aria-label="序列文库操作">
+      <div className="sidebar-library-actions" aria-label={tr("序列文库操作")}>
         <button
           type="button"
-          title="打开工作区文件"
-          aria-label="打开工作区文件"
+          title={tr("打开工作区文件")}
+          aria-label={tr("打开工作区文件")}
           onClick={() => onOpenProject?.()}
         >
           <FolderOpen aria-hidden="true" />
-          <span>打开</span>
+          <span>{tr("打开")}</span>
         </button>
         <button
           type="button"
-          title="保存工作区（全部标签）"
-          aria-label="保存工作区（全部标签）"
+          title={tr("保存工作区（全部标签）")}
+          aria-label={tr("保存工作区（全部标签）")}
           onClick={() => onSaveProject?.()}
         >
           <Save aria-hidden="true" />
-          <span>保存</span>
+          <span>{tr("保存")}</span>
         </button>
         <button
           type="button"
-          title="新建序列"
-          aria-label="新建序列"
-          onClick={() => onCreateProject(`序列 ${projects.length + 1}`)}
+          title={tr("新建序列")}
+          aria-label={tr("新建序列")}
+          onClick={() => onCreateProject(tr("序列 {0}", projects.length + 1))}
         >
           <Plus aria-hidden="true" />
-          <span>新建</span>
+          <span>{tr("新建")}</span>
         </button>
       </div>
       <div className="sidebar-projects">
         {projects.length === 0 && (
-          <p className="sidebar-empty sidebar-empty--padded">还没有序列。新建一个开始吧。</p>
+          <p className="sidebar-empty sidebar-empty--padded">{tr("还没有序列。新建一个开始吧。")}</p>
         )}
         {projects.length > 0 && visibleProjects.length === 0 && (
-          <p className="sidebar-empty sidebar-empty--padded">没有与“{projectQuery}”匹配的文件。</p>
+          <p className="sidebar-empty sidebar-empty--padded">{tr("没有与“{0}”匹配的文件。", projectQuery)}</p>
         )}
         {visibleProjects.map((project) => (
           <ProjectItem
@@ -438,19 +439,19 @@ function Sidebar({
       </div>
       </>}
 
-      <nav className="sidebar-workspace-tabs" aria-label="序列详情">
+      <nav className="sidebar-workspace-tabs" aria-label={tr("序列详情")}>
         <button type="button" className={activeSection === "annotations" ? "active" : ""} onClick={() => setActiveSection("annotations")} aria-pressed={activeSection === "annotations"}>
           <List aria-hidden="true" />
-          <span>特征</span>
+          <span>{tr("特征")}</span>
           {doc && <small>{groups.all.length}</small>}
         </button>
         <button type="button" className={activeSection === "inspector" ? "active" : ""} onClick={() => setActiveSection("inspector")} aria-pressed={activeSection === "inspector"}>
           <Info aria-hidden="true" />
-          <span>检查器</span>
+          <span>{tr("检查器")}</span>
         </button>
         <button type="button" className={activeSection === "history" ? "active" : ""} onClick={() => setActiveSection("history")} aria-pressed={activeSection === "history"}>
           <History aria-hidden="true" />
-          <span>历史记录</span>
+          <span>{tr("历史记录")}</span>
           {history.length > 0 && <small>{history.length}</small>}
         </button>
       </nav>
@@ -464,12 +465,12 @@ function Sidebar({
                 type="search"
                 value={featureQuery}
                 onChange={(event) => setFeatureQuery(event.target.value)}
-                placeholder="查找特征"
-                aria-label="查找特征"
+                placeholder={tr("查找特征")}
+                aria-label={tr("查找特征")}
               />
             </label>
           )}
-          <nav className="sidebar-annotation-filters" aria-label="注释筛选">
+          <nav className="sidebar-annotation-filters" aria-label={tr("注释筛选")}>
             {FILTERS.map((item) => (
               <button
                 key={item.id}
@@ -477,14 +478,14 @@ function Sidebar({
                 className={activeFilter === item.id ? "active" : ""}
                 onClick={() => setActiveFilter(item.id)}
                 aria-pressed={activeFilter === item.id}
-                title={item.id === "restriction" ? "酶切位点" : undefined}
+                title={item.id === "restriction" ? tr("酶切位点") : undefined}
               >
                 {item.label}
               </button>
             ))}
           </nav>
           <section className="sidebar-detail" aria-live="polite">
-            {!doc && <p className="sidebar-empty">打开序列以填充此项目。</p>}
+            {!doc && <p className="sidebar-empty">{tr("打开序列以填充此项目。")}</p>}
             {doc && visibleFeatures.length > 0 && (
               <FeatureList
                 items={visibleFeatures}
@@ -498,27 +499,27 @@ function Sidebar({
                 <List aria-hidden="true" />
                 <strong>
                   {featureQuery
-                    ? "没有匹配此搜索的注释"
+                    ? tr("没有匹配此搜索的注释")
                     : emptyMessage}
                 </strong>
                 <p>
                   {featureQuery
-                    ? "换个名称搜索或清除搜索。"
+                    ? tr("换个名称搜索或清除搜索。")
                     : groups.all.length === 0
                       ? selection && selection.length > 0
-                        ? `已选中 ${selection.length.toLocaleString()} bp，可以添加注释。`
-                        : "先在序列编辑器中选中一个区域，再在这里添加注释。"
-                      : "选择其他注释筛选以查看其余特征。"}
+                        ? tr("已选中 {0} bp，可以添加注释。", selection.length.toLocaleString())
+                        : tr("先在序列编辑器中选中一个区域，再在这里添加注释。")
+                      : tr("选择其他注释筛选以查看其余特征。")}
                 </p>
                 {featureQuery ? (
-                  <button type="button" onClick={() => setFeatureQuery("")}>清除搜索</button>
+                  <button type="button" onClick={() => setFeatureQuery("")}>{tr("清除搜索")}</button>
                 ) : groups.all.length === 0 ? (
                   <button
                     type="button"
                     onClick={() => setActiveSection("inspector")}
                     disabled={!selection || selection.length === 0}
                   >
-                    {selection && selection.length > 0 ? "添加选中区域" : "请先选中区域"}
+                    {selection && selection.length > 0 ? tr("添加选中区域") : tr("请先选中区域")}
                   </button>
                 ) : null}
               </div>

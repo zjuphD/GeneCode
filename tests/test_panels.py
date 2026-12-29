@@ -197,7 +197,7 @@ def test_codex_native_panel_and_fallback_are_distinct(tmp_path):
         assert CODEX_APP_URI != APP_URI and __version__ in CODEX_APP_URI
         assert opening["openai/ui"] == {"entrypoints": [{"type": "thread"}], "preferredModelDisplayMode": "fullscreen"}
         assert len([name for name in tools if name.startswith("genecode_")]) == 7
-        assert len([m for m in tools.values() if m == {"ui": {"visibility": ["app"]}}]) == 13
+        assert len([m for m in tools.values() if m == {"ui": {"visibility": ["app"]}}]) == 14
         resource = list(asyncio.run(host.read_resource(CODEX_APP_URI)))[0]
         marker = '<meta name="genecode-host" content="codex">'
         assert marker in resource.content

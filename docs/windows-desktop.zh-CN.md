@@ -18,7 +18,7 @@ Codex、DeepSeek Harness 和 WorkBuddy 均使用[统一安装包](install.md#win
 
 - 按 Win + R，输入 `shell:startup`，查找 `GeneCode for WorkBuddy`。也可在「设置 → 应用 → 启动」核对是否已禁用。参见[微软的启动应用说明](https://support.microsoft.com/en-us/windows/experience/startup-boot/configure-startup-applications-in-windows)。
 - 需要关闭时，可删除上述快捷方式或用 `py -3 -I -X utf8 install.py --client workbuddy --install --no-autostart`。保留手动启动能力。再次安装时省略 `--no-autostart` 即可恢复快捷方式。若在系统设置里禁用过，需要在那里重新启用。
-- 如果 Windows 策略禁止自启，或需排查连接问题，手动恢复入口为 `%USERPROFILE%\.local\share\genecode\workbuddy-windows-0.2.8\Start-WorkBuddy-GeneCode.cmd`。日志在 `%USERPROFILE%\.local\share\genecode\paired\workbuddy-service.log`。不要分享凭证和私有配置。
+- 如果 Windows 策略禁止自启，或需排查连接问题，手动恢复入口为 `%USERPROFILE%\.local\share\genecode\workbuddy-windows-0.3.0\Start-WorkBuddy-GeneCode.cmd`。日志在 `%USERPROFILE%\.local\share\genecode\paired\workbuddy-service.log`。不要分享凭证和私有配置。
 - 端口占用时不会启动第二份服务。升级时如果旧服务仍在运行，请保留原进程，新版会在下次登录后生效。撤销方式见[安装指南](install.md)。
 
 ## 历史 Windows 三端桌面实测

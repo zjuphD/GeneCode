@@ -21,11 +21,13 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Callable
 
 from . import __version__
+from .language import language_settings
 from .primer_tm import primer_annotation_tm
 from .schemas import ApiError
 from .store import GeneCodeStore
 
 _ALLOWED_APP_TOOLS = frozenset({
+    "app_language",
     "app_get_document",
     "app_pin_selection",
     "app_clear_reference",
@@ -180,7 +182,9 @@ def _host_shell_html(token: str | None) -> str:
       .then((r) => {{ if (!r.ok) throw new Error(); return r.text(); }})
       .then((html) => {{ frame.srcdoc = html; }})
       .catch(() => {{
-        document.body.textContent = "GeneCode 连接已过期。请在对话中重新打开 GeneCode。";
+        document.body.textContent = navigator.language.toLowerCase().startsWith("zh")
+          ? "GeneCode 连接已过期。请在对话中重新打开 GeneCode。"
+          : "GeneCode connection expired. Reopen GeneCode in your chat.";
       }});
   </script>
 </body>
@@ -208,6 +212,8 @@ def _execute_app_tool(store: GeneCodeStore, name: str, args: dict[str, Any]) -> 
         }
 
     try:
+        if name == "app_language":
+            return _ok("Editor language.", language_settings(args.get("preference")))
         if name == "app_pin_selection":
             ref = store.pin_selection(args["doc_id"], args["base_hash"], args["selection"])
             return _ok("Pinned reference.", {"ok": True, "reference": ref, "shared": bool(store.workspace)})

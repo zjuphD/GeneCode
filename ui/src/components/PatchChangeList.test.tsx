@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { CHANGE_SEQUENCE_SHOWN, PatchChangeList, describePatchChange } from "./PatchChangeList";
+import { PatchChangeList } from "./PatchChangeList";
+import { CHANGE_SEQUENCE_SHOWN, describePatchChange } from "./patchChangeLabels";
 import type { PreviewOperationRow } from "../agent/patchTypes";
 
 afterEach(cleanup);

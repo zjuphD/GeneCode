@@ -1,4 +1,7 @@
-import { useEffect, useLayoutEffect, useRef, useState, useCallback, useMemo, type CSSProperties } from "react";
+import { LanguagePicker } from "./components/LanguagePicker";
+import { subscribeLanguage, languageSnapshot } from "./i18n/language";
+import { tr } from "./i18n/messages";
+import { useSyncExternalStore, useEffect, useLayoutEffect, useRef, useState, useCallback, useMemo, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { AppBar, Box, Button, Chip, IconButton, Stack, Toolbar, Tooltip } from "@mui/material";
 import { ChevronDown, Dna, FileText, PanelLeft, PanelLeftClose, Plus, Scissors, Send, Settings, Sparkles, TestTube2, X } from "lucide-react";
@@ -60,6 +63,7 @@ import {
 } from "./platform/mcpAppBridge";
 
 function App() {
+  useSyncExternalStore(subscribeLanguage, languageSnapshot);
   const workspace = useWorkspace();
   const project = useProject();
   const [viewToolbarTarget, setViewToolbarTarget] = useState<HTMLDivElement | null>(null);
@@ -260,7 +264,7 @@ function App() {
         livePatchPreviewRef.current = null;
         try {
           const bridge = commandBridgeRef.current;
-          if (!bridge) throw new Error("编辑器尚未就绪，请等待编辑器加载后重新生成预览");
+          if (!bridge) throw new Error(tr("编辑器尚未就绪，请等待编辑器加载后重新生成预览"));
           const currentDocument = bridge.readCurrentState().document;
           let effectivePatch = patch;
           if (isMcpApp && typeof patch === "object" && patch !== null) {
@@ -303,7 +307,7 @@ function App() {
         notifyPatchOutcome({
           requestId,
           status: accepted ? "previewed" : "rejected",
-          detail: accepted ? "预览已生成，等待用户确认" : validationErrors.join("；") || "补丁未通过校验",
+          detail: accepted ? tr("预览已生成，等待用户确认") : validationErrors.join("；") || tr("补丁未通过校验"),
           errors: [...validationErrors],
         });
       }),
@@ -317,7 +321,7 @@ function App() {
     const bridgeOf = () => commandBridgeRef.current;
     const ready = () => {
       const bridge = bridgeOf();
-      return bridge === null ? { ok: false, error: "编辑器尚未就绪（正在重挂载？）" } : null;
+      return bridge === null ? { ok: false, error: tr("编辑器尚未就绪（正在重挂载？）") } : null;
     };
     // C11: every command answer carries a receipt — which document (name#hash) and
     // revision the command ran against, plus the selection afterwards. Without it a
@@ -368,16 +372,16 @@ function App() {
         return {
           ok: true,
           detail:
-            `${state.document.name}｜${state.document.sequence.length} bp｜${state.document.circular ? "环状" : "线状"}` +
-            `｜revision=${String(state.revision)}｜指纹 ${state.sequenceHash}` +
-            `｜选区 ${selection === null || selection === undefined ? "无" : `${selection.start}-${selection.end}`}`,
+            `${state.document.name}｜${state.document.sequence.length} bp｜${state.document.circular ? tr("环状") : tr("线状")}` +
+            tr("｜revision={0}｜指纹 {1}", String(state.revision), state.sequenceHash) +
+            tr("｜选区 {0}", selection === null || selection === undefined ? tr("无") : `${selection.start}-${selection.end}`),
         };
       }),
 
       reg("commands", () => ({ ok: true, detail: listAgentCommands().join(", ") })),
       reg("translation", async (args) => {
         const bridge = bridgeOf();
-        if (!bridge) return { ok: false, error: "编辑器尚未就绪" };
+        if (!bridge) return { ok: false, error: tr("编辑器尚未就绪") };
         return executeTranslationDisplayCommand(args, {
           readUi: () => bridge.readCurrentState().editorUi,
           changeMode: (mode) => bridge.setTranslationMode(mode),
@@ -401,10 +405,10 @@ function App() {
         if (notReady !== null) return notReady;
         const view = String(args.view ?? "");
         if (view !== "map" && view !== "sequence" && view !== "both") {
-          return { ok: false, error: 'view 只能是 "map" / "sequence" / "both"' };
+          return { ok: false, error: tr("view 只能是 \"map\" / \"sequence\" / \"both\"") };
         }
         bridgeOf()!.setView(view);
-        return { ok: true, detail: `视图已切换为 ${view}` };
+        return { ok: true, detail: tr("视图已切换为 {0}", view) };
       }),
       reg("focus", (args) => {
         const notReady = ready();
@@ -412,7 +416,7 @@ function App() {
         const start = Number(args.start);
         const end = Number(args.end);
         if (!Number.isFinite(start) || !Number.isFinite(end)) {
-          return { ok: false, error: "需要 start 与 end（零基半开区间）" };
+          return { ok: false, error: tr("需要 start 与 end（零基半开区间）") };
         }
         bridgeOf()!.setFocusRange({
           start,
@@ -420,26 +424,26 @@ function App() {
           ...(args.wrapsOrigin === true ? { wrapsOrigin: true } : {}),
         });
         updateWorkspaceSelection(bridgeOf()!.readCurrentState().selection);
-        return { ok: true, detail: `已定位到 ${start}-${end}` };
+        return { ok: true, detail: tr("已定位到 {0}-{1}", start, end) };
       }),
       reg("clearFocus", () => {
         const notReady = ready();
         if (notReady !== null) return notReady;
         bridgeOf()!.setFocusRange(null);
         updateWorkspaceSelection(null);
-        return { ok: true, detail: "已清除定位" };
+        return { ok: true, detail: tr("已清除定位") };
       }),
       reg("undo", async () => {
         const notReady = ready();
         if (notReady !== null) return notReady;
         await bridgeOf()!.undo();
-        return { ok: true, detail: "已撤销" };
+        return { ok: true, detail: tr("已撤销") };
       }),
       reg("redo", async () => {
         const notReady = ready();
         if (notReady !== null) return notReady;
         await bridgeOf()!.redo();
-        return { ok: true, detail: "已重做" };
+        return { ok: true, detail: tr("已重做") };
       }),
     ];
     const stopListening = listenForAgentCommands();
@@ -447,7 +451,7 @@ function App() {
       stopListening();
       for (const dispose of disposers) dispose();
     };
-  }, []);
+  }, [updateWorkspaceSelection]);
 
   // C11-02: as soon as the document stops matching the version a pending patch was
   // proposed against (the human edited it, or a command changed it), the preview is
@@ -466,10 +470,10 @@ function App() {
     notifyPatchOutcome({
       requestId: agentRequestId,
       status: "rejected",
-      detail: "文档在预览之后已变更：预览作废，请重新取状态再提议",
+      detail: tr("文档在预览之后已变更：预览作废，请重新取状态再提议"),
     });
     setAgentRequestId(null);
-  }, [agentRequestId, workspace.doc, workspace]);
+  }, [agentRequestId, workspace.doc, workspace, notifyPatchOutcome]);
 
   const handleApplyProposedPatch = useCallback(async () => {
     if (applyingPreviewRef.current) return;
@@ -487,7 +491,7 @@ function App() {
     };
     if (!workspace.pendingPatch || !workspace.pendingPreview || !live ||
         live.requestId !== requestId || live.bridge !== commandBridgeRef.current) {
-      reject(["预览已失效或编辑器已切换，请重新生成预览"]);
+      reject([tr("预览已失效或编辑器已切换，请重新生成预览")]);
       return;
     }
     applyingPreviewRef.current = live;
@@ -498,13 +502,13 @@ function App() {
         ? await live.bridge.applyConfirmedPatch(live.preview, doc => commitMcpPreview(requestId, doc))
         : await live.bridge.applyConfirmedPatch(live.preview);
       if (!result.ok) {
-        reject(result.errors.length ? result.errors : ["文档在预览之后已变化，补丁未应用"]);
+        reject(result.errors.length ? result.errors : [tr("文档在预览之后已变化，补丁未应用")]);
         return;
       }
       notifyPatchOutcome({
         requestId,
         status: "applied",
-        detail: `${result.document.sequence.length} bp（编辑器本体应用）`,
+        detail: tr("{0} bp（编辑器本体应用）", result.document.sequence.length),
         document: result.document,
       });
       if (livePatchPreviewRef.current === live) {
@@ -522,7 +526,7 @@ function App() {
     const requestId = agentRequestId ?? "unknown";
     workspace.rejectPendingPatch();
     livePatchPreviewRef.current = null;
-    if (agentRequestId !== null) notifyPatchOutcome({ requestId, status: "rejected", detail: "用户取消" });
+    if (agentRequestId !== null) notifyPatchOutcome({ requestId, status: "rejected", detail: tr("用户取消") });
     setAgentRequestId(null);
   }, [agentRequestId, workspace, notifyPatchOutcome]);
 
@@ -608,7 +612,7 @@ function App() {
 
   const handleSaveProjectFile = useCallback(async () => {
     if (!workspace.doc || !project.activeId) {
-      workspace.setStatus("还没有可以保存的序列", "error");
+      workspace.setStatus(tr("还没有可以保存的序列"), "error");
       return;
     }
     const snapshot = project.getPersistedState(
@@ -625,10 +629,10 @@ function App() {
       );
       if (path) {
         projectFilePathRef.current = path;
-        workspace.setStatus("工作区已保存（全部标签）", "success");
+        workspace.setStatus(tr("工作区已保存（全部标签）"), "success");
       }
     } catch (error) {
-      workspace.setStatus(error instanceof Error ? error.message : "保存工作区失败", "error");
+      workspace.setStatus(error instanceof Error ? error.message : tr("保存工作区失败"), "error");
     }
   }, [project, workspace]);
 
@@ -636,15 +640,15 @@ function App() {
     try {
       const imported = parseProjectFile(selected.contents);
       const active = project.importPersistedState(imported);
-      if (!active) throw new Error("这个工作区文件里没有可以打开的序列。");
+      if (!active) throw new Error(tr("这个工作区文件里没有可以打开的序列。"));
       projectFilePathRef.current = selected.path;
       workspace.setDoc(active.doc);
       workspace.setFilePath(active.filePath);
       workspace.setIsDirty(active.isDirty);
       workspace.replaceHistory(active.history);
-      workspace.setStatus(`已打开工作区：${active.name}`, "success");
+      workspace.setStatus(tr("已打开工作区：{0}", active.name), "success");
     } catch (error) {
-      workspace.setStatus(error instanceof Error ? error.message : "打开工作区失败", "error");
+      workspace.setStatus(error instanceof Error ? error.message : tr("打开工作区失败"), "error");
     }
   }, [project, workspace]);
 
@@ -654,9 +658,9 @@ function App() {
     const hasUnsavedTabs = workspace.isDirty || project.projects.some((entry) => entry.id !== project.activeId && entry.isDirty);
     if (hasUnsavedTabs) {
       setPendingConfirm({
-        title: "替换当前工作区",
-        message: "打开工作区文件会替换当前窗口里的全部序列标签，未保存的改动会丢失。确定继续吗？",
-        confirmLabel: "替换并打开",
+        title: tr("替换当前工作区"),
+        message: tr("打开工作区文件会替换当前窗口里的全部序列标签，未保存的改动会丢失。确定继续吗？"),
+        confirmLabel: tr("替换并打开"),
         onConfirm: () => applyLoadedProjectFile(selected),
       });
       return;
@@ -704,18 +708,18 @@ function App() {
   const handleCreateDerivedDocument = useCallback((doc: SequenceDocument) => {
     saveCurrentProjectState();
     projectFilePathRef.current = null;
-    const created = project.createProject(doc.name || "派生序列", doc, null, true);
+    const created = project.createProject(doc.name || tr("派生序列"), doc, null, true);
     workspace.setDoc(created.doc);
     workspace.setFilePath(null);
     workspace.setIsDirty(true);
     workspace.replaceHistory(created.history);
-    workspace.setStatus("已新建派生序列，并加入序列文库", "success");
+    workspace.setStatus(tr("已新建派生序列，并加入序列文库"), "success");
     if (isMcpApp) void notifyMcpTabActivated(created.id, created.doc, null);
   }, [project, saveCurrentProjectState, workspace]);
 
   // Document lifecycle commands always preserve the live editor snapshot before
   // creating a new tab. Keep handlers current without re-registering the inbox.
-  const documentCommandRef = useRef<(args: Record<string, unknown>) => ReturnType<typeof executeDocumentCommand>>(() => Promise.resolve({ ok: false, error: "编辑器尚未就绪" }));
+  const documentCommandRef = useRef<(args: Record<string, unknown>) => ReturnType<typeof executeDocumentCommand>>(() => Promise.resolve({ ok: false, error: tr("编辑器尚未就绪") }));
   documentCommandRef.current = (args) => {
     let openedId: string | null = null;
     const sourceId = project.activeId;
@@ -783,7 +787,7 @@ function App() {
       if (isMcpApp) void notifyMcpTabActivated(nextProject.id, nextProject.doc, nextProject.filePath);
     } else {
       // No projects left — clear workspace
-      workspace.setDoc({ name: "空白序列", sequence: "", circular: false, features: [] });
+      workspace.setDoc({ name: tr("空白序列"), sequence: "", circular: false, features: [] });
       workspace.setFilePath(null);
       workspace.setIsDirty(false);
     }
@@ -794,9 +798,9 @@ function App() {
     if (!target) return;
     if (target.isDirty) {
       setPendingConfirm({
-        title: "关闭未保存序列",
-        message: "这个序列有未保存的改动，关闭标签页后这些改动会丢失。确定继续吗？",
-        confirmLabel: "丢弃并关闭",
+        title: tr("关闭未保存序列"),
+        message: tr("这个序列有未保存的改动，关闭标签页后这些改动会丢失。确定继续吗？"),
+        confirmLabel: tr("丢弃并关闭"),
         onConfirm: () => handleDeleteProject(id),
       });
       return;
@@ -950,13 +954,13 @@ function App() {
     <div className="app-shell workbench">
       {!embedded && <AppBar component="header" position="static" elevation={0} color="transparent" className="top-bar">
         <Toolbar disableGutters className="top-bar__toolbar">
-          <Tooltip title={sidebarOpen ? "隐藏序列文库" : "显示序列文库"}>
+          <Tooltip title={sidebarOpen ? tr("隐藏序列文库") : tr("显示序列文库")}>
             <IconButton
               size="small"
               className="top-bar__icon-button"
               ref={sidebarToggleRef}
               onClick={() => setSidebarOpen((value) => !value)}
-              aria-label={sidebarOpen ? "隐藏序列文库" : "显示序列文库"}
+              aria-label={sidebarOpen ? tr("隐藏序列文库") : tr("显示序列文库")}
               aria-pressed={sidebarOpen}
             >
               {sidebarOpen ? <PanelLeftClose aria-hidden="true" /> : <PanelLeft aria-hidden="true" />}
@@ -967,10 +971,10 @@ function App() {
           </Box>
           <Stack direction="row" alignItems="center" spacing={1} className="top-bar__document">
             <span className="top-bar__status">
-              分子设计工作台
+              {tr("分子设计工作台")}
             </span>
             {workspace.doc && (
-              <Tooltip title={project.saveError || workspace.saveError ? "自动保存失败，最近的改动可能没有存到本机，请先点「导出恢复副本」。" : "改动会自动保存在这台电脑上；要写入文件，请用「保存」。"}>
+              <Tooltip title={project.saveError || workspace.saveError ? tr("自动保存失败，最近的改动可能没有存到本机，请先点「导出恢复副本」。") : tr("改动会自动保存在这台电脑上；要写入文件，请用「保存」。")}>
                 <Chip
                   size="small"
                   variant="outlined"
@@ -987,12 +991,12 @@ function App() {
             )}
             {(project.saveError || workspace.saveError) && (
               <Button size="small" color="error" variant="outlined" className="top-bar__recover-export" onClick={handleSaveProjectFile}>
-                导出恢复副本
+                {tr("导出恢复副本")}
               </Button>
             )}
           </Stack>
-          <Tooltip title="设置">
-            <IconButton size="small" className="top-bar__settings" onClick={() => setShowSettings(!showSettings)} aria-label="设置" aria-expanded={showSettings}>
+          <Tooltip title={tr("设置")}>
+            <IconButton size="small" className="top-bar__settings" onClick={() => setShowSettings(!showSettings)} aria-label={tr("设置")} aria-expanded={showSettings}>
               <Settings aria-hidden="true" />
             </IconButton>
           </Tooltip>
@@ -1006,7 +1010,7 @@ function App() {
               type="button"
               className="sidebar-scrim"
               onClick={() => setSidebarOpen(false)}
-              aria-label="关闭序列文库"
+              aria-label={tr("关闭序列文库")}
             />
             <Sidebar
               doc={workspace.doc}
@@ -1032,23 +1036,23 @@ function App() {
             />
           </>
         )}
-        <main className="main-area" aria-label="序列工作区">
+        <main className="main-area" aria-label={tr("序列工作区")}>
           {workspace.pendingPreview !== null && (
             <div className="agent-patch-bar" role="status">
               <span className="agent-patch-bar__text">
                 {workspace.pendingPreview.errors.length > 0 ? (
                   <>
-                    <b>Agent 提议的改动无法应用</b>
+                    <b>{tr("Agent 提议的改动无法应用")}</b>
                     <span className="agent-patch-bar__detail">{workspace.pendingPreview.errors.join("；")}</span>
                   </>
                 ) : (
                   <>
-                    <b>{workspace.pendingPreview.title || "Agent 提议的序列改动"}</b>
+                    <b>{workspace.pendingPreview.title || tr("Agent 提议的序列改动")}</b>
                     <span className="agent-patch-bar__detail">
                       {workspace.pendingPreview.summary ||
                         `${workspace.pendingPreview.beforeLength} → ${workspace.pendingPreview.afterLength ?? "?"} bp`}
                       {workspace.pendingPreview.warnings.length > 0
-                        ? `（提示：${workspace.pendingPreview.warnings.join("；")}）`
+                        ? tr("（提示：{0}）", workspace.pendingPreview.warnings.join("；"))
                         : ""}
                     </span>
                     <PatchChangeList operations={workspace.pendingPreview.operations} />
@@ -1057,21 +1061,21 @@ function App() {
               </span>
               {workspace.pendingPreview.errors.length === 0 && (
                 <button type="button" className="agent-patch-bar__primary" onClick={handleApplyProposedPatch}>
-                  应用为新版本
+                  {tr("应用为新版本")}
                 </button>
               )}
               <button type="button" className="agent-patch-bar__ghost" onClick={handleRejectProposedPatch}>
-                取消
+                {tr("取消")}
               </button>
             </div>
           )}
       <div className="workspace-document-header">
       {embedded && (project.saveError || workspace.saveError) && <div className="gc-recovery" role="alert">
-        <span>自动保存失败</span><button type="button" onClick={handleSaveProjectFile}>导出恢复副本</button>
+        <span>{tr("自动保存失败")}</span><button type="button" onClick={handleSaveProjectFile}>{tr("导出恢复副本")}</button>
       </div>}
-      <nav className="document-tabs" aria-label="已打开序列">
+      <nav className="document-tabs" aria-label={tr("已打开序列")}>
         {embedded && <button type="button" className="gc-library-toggle" ref={sidebarToggleRef}
-          aria-label={sidebarOpen ? "隐藏序列文库" : "显示序列文库"} title="序列文库" aria-pressed={sidebarOpen}
+          aria-label={sidebarOpen ? tr("隐藏序列文库") : tr("显示序列文库")} title={tr("序列文库")} aria-pressed={sidebarOpen}
           onClick={() => setSidebarOpen(value => !value)}>
           {sidebarOpen ? <PanelLeftClose aria-hidden="true" /> : <PanelLeft aria-hidden="true" />}
         </button>}
@@ -1086,22 +1090,22 @@ function App() {
                 className="document-tab__select"
                 onClick={() => handleSwitchProject(entry.id)}
                 aria-current={entry.id === project.activeId ? "page" : undefined}
-                title={`切换到「${entry.name}」`}
+                title={tr("切换到「{0}」", entry.name)}
               >
                 <FileText aria-hidden="true" />
                 <span className="document-tab__name">{entry.name}</span>
                 <span className="document-tab__meta">
-                  {entry.doc.sequence.length.toLocaleString()} bp · {entry.doc.circular ? "环状" : "线性"}
+                  {entry.doc.sequence.length.toLocaleString()} bp · {entry.doc.circular ? tr("环状") : tr("线性")}
                 </span>
-                {entry.isDirty && <span className="document-tab__dirty" aria-label="未保存更改">●</span>}
+                {entry.isDirty && <span className="document-tab__dirty" aria-label={tr("未保存更改")}>●</span>}
               </button>
               {project.projects.length > 1 && (
                 <button
                   type="button"
                   className="document-tab__close"
                   onClick={() => void handleCloseProjectTab(entry.id)}
-                  aria-label={`关闭「${entry.name}」`}
-                  title={`关闭「${entry.name}」`}
+                  aria-label={tr("关闭「{0}」", entry.name)}
+                  title={tr("关闭「{0}」", entry.name)}
                 >
                   <X aria-hidden="true" />
                 </button>
@@ -1111,29 +1115,30 @@ function App() {
           <button
             type="button"
             className="document-tabs__new"
-            onClick={() => handleCreateProject(`序列 ${project.projects.length + 1}`)}
-            aria-label="新建序列标签页"
-            title="新建序列"
+            onClick={() => handleCreateProject(tr("序列 {0}", project.projects.length + 1))}
+            aria-label={tr("新建序列标签页")}
+            title={tr("新建序列")}
           >
             <Plus aria-hidden="true" />
           </button>
         </div>
+        <LanguagePicker compact />
       </nav>
       <div
         id="document-toolbar-slot"
         className="doc-toolbar-row"
         role="region"
-        aria-label="序列命令"
+        aria-label={tr("序列命令")}
       />
       {isMcpApp && (mcpState.canUpdateModelContext || mcpState.canSendMessage) && workspace.doc?.sequence && (
-        <div className="gc-mcp-actions" role="group" aria-label="MCP 协同操作">
+        <div className="gc-mcp-actions" role="group" aria-label={tr("MCP 协同操作")}>
           {mcpState.reference && (
-            <button type="button" className="gc-mcp-btn" aria-label="清除引用"
-              title={`已固定第 ${mcpState.reference.start + 1}–${mcpState.reference.end} 位。点击清除引用`}
+            <button type="button" className="gc-mcp-btn" aria-label={tr("清除引用")}
+              title={tr("已固定第 {0}–{1} 位。点击清除引用", mcpState.reference.start + 1, mcpState.reference.end)}
               onClick={() => void clearMcpReference()
-                .then(() => workspace.setStatus("已清除本地引用", "success"))
-                .catch(() => workspace.setStatus("引用已变化，请刷新后重试", "error"))}>
-              {mcpState.reference.stale ? "旧版引用" : (mcpState.reference.active ? "已引用" : "其他标签")} {mcpState.reference.length} bp ×
+                .then(() => workspace.setStatus(tr("已清除本地引用"), "success"))
+                .catch(() => workspace.setStatus(tr("引用已变化，请刷新后重试"), "error"))}>
+              {mcpState.reference.stale ? tr("旧版引用") : (mcpState.reference.active ? tr("已引用") : tr("其他标签"))} {mcpState.reference.length} bp ×
             </button>
           )}
           <div className="gc-mcp-split">
@@ -1142,10 +1147,10 @@ function App() {
                 type="button"
                 className="gc-mcp-btn gc-mcp-btn--accent"
                 onClick={() => void handleSendSelectionToChat()}
-                title={mcpState.codex ? "将引用加入 Codex 草稿" : mcpState.workBuddy ? "将引用加入 WorkBuddy 草稿" : mcpState.companion ? (mcpState.paired ? "固定引用，供配对客户端读取" : "固定引用，供当前 Agent 读取") : "把当前选区或序列上下文附到下一条对话"}
+                title={mcpState.codex ? tr("将引用加入 Codex 草稿") : mcpState.workBuddy ? tr("将引用加入 WorkBuddy 草稿") : mcpState.companion ? (mcpState.paired ? tr("固定引用，供配对客户端读取") : tr("固定引用，供当前 Agent 读取")) : tr("把当前选区或序列上下文附到下一条对话")}
               >
                 <Send aria-hidden="true" size={12} />
-                <span>{workspace.selection && workspace.selection.start !== workspace.selection.end ? "引用选区" : "引用序列"}</span>
+                <span>{workspace.selection && workspace.selection.start !== workspace.selection.end ? tr("引用选区") : tr("引用序列")}</span>
               </button>
             )}
             {mcpState.canSendMessage && (
@@ -1156,36 +1161,36 @@ function App() {
                 onClick={() => setAiMenuOpen((v) => !v)}
                 aria-haspopup="menu"
                 aria-expanded={aiMenuOpen}
-                aria-label="快捷发送到对话"
-                title="一键发给左侧对话（解读 / 引物 / 突变 / sgRNA）"
+                aria-label={tr("快捷发送到对话")}
+                title={tr("一键发给左侧对话（解读 / 引物 / 突变 / sgRNA）")}
               >
-                {!mcpState.canUpdateModelContext && <span>问 AI</span>}
+                {!mcpState.canUpdateModelContext && <span>{tr("问 AI")}</span>}
                 <ChevronDown aria-hidden="true" size={13} />
               </button>
             )}
           </div>
           {aiMenuOpen && createPortal(
-            <div className="gc-ai-menu" role="menu" aria-label="对话联动快捷操作" ref={aiMenuPopoverRef} style={aiMenuStyle}>
+            <div className="gc-ai-menu" role="menu" aria-label={tr("对话联动快捷操作")} ref={aiMenuPopoverRef} style={aiMenuStyle}>
               <div className="gc-ai-menu__header">
                 {workspace.selection && workspace.selection.start !== workspace.selection.end
-                  ? `基于当前选区 (${Math.abs(workspace.selection.end - workspace.selection.start)} bp)`
-                  : `基于当前序列 (${workspace.doc.name})`}
+                  ? tr("基于当前选区 ({0} bp)", Math.abs(workspace.selection.end - workspace.selection.start))
+                  : tr("基于当前序列 ({0})", workspace.doc.name)}
               </div>
               <button type="button" role="menuitem" className="gc-ai-menu__item" onClick={() => void handleQuickAskAi("explain")}>
                 <Sparkles aria-hidden="true" size={14} />
-                <span><b>解读特征与结构</b><small>分析阅读框、调控元件与克隆位点</small></span>
+                <span><b>{tr("解读特征与结构")}</b><small>{tr("分析阅读框、调控元件与克隆位点")}</small></span>
               </button>
               <button type="button" role="menuitem" className="gc-ai-menu__item" onClick={() => void handleQuickAskAi("pcr")}>
                 <TestTube2 aria-hidden="true" size={14} />
-                <span><b>设计 PCR 引物</b><small>计算 Tm 并直接标在序列图谱上</small></span>
+                <span><b>{tr("设计 PCR 引物")}</b><small>{tr("计算 Tm 并直接标在序列图谱上")}</small></span>
               </button>
               <button type="button" role="menuitem" className="gc-ai-menu__item" onClick={() => void handleQuickAskAi("mutagenesis")}>
                 <Scissors aria-hidden="true" size={14} />
-                <span><b>设计突变 / 位点改造</b><small>生成可确认的序列补丁推送到编辑器</small></span>
+                <span><b>{tr("设计突变 / 位点改造")}</b><small>{tr("生成可确认的序列补丁推送到编辑器")}</small></span>
               </button>
               <button type="button" role="menuitem" className="gc-ai-menu__item" onClick={() => void handleQuickAskAi("sgrna")}>
                 <Dna aria-hidden="true" size={14} />
-                <span><b>设计 CRISPR sgRNA</b><small>评估脱靶并高亮推荐靶点</small></span>
+                <span><b>{tr("设计 CRISPR sgRNA")}</b><small>{tr("评估脱靶并高亮推荐靶点")}</small></span>
               </button>
             </div>,
             document.body,
@@ -1215,7 +1220,7 @@ function App() {
             onFileOpen={handleOpenDocument}
             onSelectionChange={workspace.onSelectionChange}
             selection={workspace.selection}
-            onNew={() => handleCreateProject(`序列 ${project.projects.length + 1}`)}
+            onNew={() => handleCreateProject(tr("序列 {0}", project.projects.length + 1))}
             onImport={(doc) => {
               saveCurrentProjectState();
               projectFilePathRef.current = null;
@@ -1261,7 +1266,7 @@ function App() {
           title={pendingConfirm.title}
           message={pendingConfirm.message}
           confirmLabel={pendingConfirm.confirmLabel}
-          cancelLabel="返回"
+          cancelLabel={tr("返回")}
           danger
           onConfirm={() => {
             const action = pendingConfirm.onConfirm;

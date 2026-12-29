@@ -1,3 +1,4 @@
+import { useChineseUI } from "../useChineseUI";
 import React from "react";
 import { Button, Classes } from "@blueprintjs/core";
 
@@ -92,6 +93,7 @@ const ShowSelectionItem = compose(
   GCDecimalDigits,
   handleInverse
 }) => {
+  const zh = useChineseUI();
   const [showMeltingTemp] = useMeltingTemp();
 
   const sequence = getSequenceWithinRange(
@@ -103,6 +105,7 @@ const ShowSelectionItem = compose(
     <React.Fragment>
       <StatusBarItem dataTest="veStatusBar-selection">
         {getSelectionMessage({
+          zh,
           caretPosition,
           selectionLayer,
           sequenceLength,
@@ -120,7 +123,7 @@ const ShowSelectionItem = compose(
           style={{ marginLeft: 5, color: "#48AFF0" }}
           small
         >
-          Select Inverse
+          {zh ? "反选" : "Invert selection"}
         </Button>
       </StatusBarItem>
       {showMeltingTemp && (
@@ -138,11 +141,15 @@ const ShowLengthItem = connectToEditor(
     sequenceLength: sequenceData.sequence.length
   })
 )(({ isProtein, sequenceLength = 0, showAminoAcidUnitAsCodon }) => (
-  <StatusBarItem dataTest="veStatusBar-length">{`Length: ${divideBy3(
+  <StatusBarItem dataTest="veStatusBar-length"><LengthLabel />{`${divideBy3(
     sequenceLength,
     isProtein
-  )} ${isProtein ? `${showAminoAcidUnitAsCodon ? "codons" : "AAs"}` : "bps"}`}</StatusBarItem>
+  )} ${isProtein ? `${showAminoAcidUnitAsCodon ? "codons" : "AAs"}` : "bp"}`}</StatusBarItem>
 ));
+
+function LengthLabel() {
+  return useChineseUI() ? "长度 " : "Length ";
+}
 
 const ShowTypeItem = connectToEditor(({ sequenceData }) => ({
   isProtein: sequenceData.isProtein,

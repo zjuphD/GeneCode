@@ -3,6 +3,7 @@
  * Zero desktop Tauri dependencies.
  */
 
+import { tr } from "../i18n/messages";
 import { detectRuntime } from "../platform/runtime";
 import {
   chooseServerSavePath,
@@ -85,11 +86,11 @@ function readBrowserFile(
 ): Promise<string | Uint8Array> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onerror = () => reject(reader.error ?? new Error("无法读取这个文件"));
+    reader.onerror = () => reject(reader.error ?? new Error(tr("无法读取这个文件")));
     reader.onload = () => {
       if (binary) {
         if (!(reader.result instanceof ArrayBuffer)) {
-          reject(new Error("无法读取这个序列文件"));
+          reject(new Error(tr("无法读取这个序列文件")));
           return;
         }
         resolve(new Uint8Array(reader.result));
@@ -119,7 +120,7 @@ export async function readSequenceFile(
   const runtime = await detectRuntime();
   if (runtime === "server") return readSequenceFromServer(path);
   const file = browserFiles.get(path);
-  if (!file) throw new Error("选中的文件已经不可用，请重新选择");
+  if (!file) throw new Error(tr("选中的文件已经不可用，请重新选择"));
   return readBrowserFile(file, isBinarySequencePath(path));
 }
 

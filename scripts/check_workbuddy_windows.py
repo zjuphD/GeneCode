@@ -194,7 +194,7 @@ def check(archive):
                 resp = conn.getresponse()
                 if not auth:
                     return resp.status
-                assert resp.status == 200
+                assert resp.status == 210
                 return json.loads(resp.read())["result"]
 
         def tool(name, **kwargs):
@@ -224,7 +224,9 @@ def check(archive):
             subprocess.run(shell_cmd, check=True, env=login_env, timeout=55)
             assert b"No new process started" in (state / "workbuddy-service.log").read_bytes()
             tools = rpc("tools/list", {})["tools"]
-            assert len(tools) == 20
+            assert len(tools) == 21
+            assert tool("app_language")["preference"] in {"zh", "en", "system"}
+            assert next(t["_meta"] for t in tools if t["name"] == "app_language")["ui"]["visibility"] == ["app"]
             meta = next(t["_meta"] for t in tools if t["name"] == "genecode_open")
             assert meta["workbuddy"]["ui"]["launchSurface"] == "panel"
             html = rpc("resources/read", {"uri": meta["ui"]["resourceUri"]})["contents"][0]["text"]
@@ -237,7 +239,7 @@ def check(archive):
             assert tool("genecode_read_state", reference_id=ref["referenceId"])["reference"] == ref
         with test_service(launcher, env):
             assert rpc("tools/list", {}, False) == 401
-            assert len(rpc("tools/list", {})["tools"]) == 20
+            assert len(rpc("tools/list", {})["tools"]) == 21
     print("PASS Windows WorkBuddy: sign-in .lnk via Windows Shell, reinstall, opt-out, restore, "
           "duplicate launch, auth, UI, 14 bp readback and .cmd recovery.")
 

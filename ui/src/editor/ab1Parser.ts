@@ -1,3 +1,4 @@
+import { tr } from "../i18n/messages";
 import { ab1ToJson } from "@teselagen/bio-parsers";
 
 /**
@@ -52,10 +53,10 @@ export async function parseAb1File(file: File | ArrayBuffer): Promise<Ab1TraceDa
     const parsed = await ab1ToJson(file);
     result = parsed?.[0];
   } catch {
-    throw new Error("这不是有效的测序峰图文件（.ab1 或 .abi）");
+    throw new Error(tr("这不是有效的测序峰图文件（.ab1 或 .abi）"));
   }
   if (!result?.parsedSequence || !result.success) {
-    throw new Error("这不是有效的测序峰图文件（.ab1 或 .abi）");
+    throw new Error(tr("这不是有效的测序峰图文件（.ab1 或 .abi）"));
   }
   const { name, sequence, chromatogramData } = result.parsedSequence as {
     name?: string;
@@ -70,7 +71,7 @@ export async function parseAb1File(file: File | ArrayBuffer): Promise<Ab1TraceDa
   const baseCalls = chromatogramData?.baseCalls ?? [];
   const baseTraces = chromatogramData?.baseTraces ?? [];
   if (!baseCalls.length || !sequence) {
-    throw new Error("这个测序峰图文件里没有碱基序列");
+    throw new Error(tr("这个测序峰图文件里没有碱基序列"));
   }
   const basePos = chromatogramData?.basePos ?? [];
   const qualNums = chromatogramData?.qualNums?.length ? chromatogramData.qualNums : undefined;

@@ -7,6 +7,7 @@
  * Unsupported extensions produce an explicit error — never a silent format change.
  */
 
+import { tr } from "../i18n/messages";
 import { parseGenBank, parseFasta, parseSnapGene } from "./parser";
 import { jsonToGenbank } from "@teselagen/bio-parsers";
 import { reflowGenbankQualifiers } from "./genbankQualifiers";
@@ -66,31 +67,31 @@ export async function parseSequenceFile(
   if (!format) {
     const ext = filename.includes(".")
       ? filename.slice(filename.lastIndexOf("."))
-      : "无扩展名";
-    throw new Error(`不支持的文件类型（${ext}）。可以打开 GenBank（.gb、.gbk）、FASTA（.fa、.fasta、.fna）、SnapGene（.dna）和测序峰图（.ab1、.abi）。`);
+      : tr("无扩展名");
+    throw new Error(tr("不支持的文件类型（{0}）。可以打开 GenBank（.gb、.gbk）、FASTA（.fa、.fasta、.fna）、SnapGene（.dna）和测序峰图（.ab1、.abi）。", ext));
   }
   switch (format) {
     case "genbank": {
       if (typeof contents !== "string") {
-        throw new Error("GenBank 文件应当以文本方式读取");
+        throw new Error(tr("GenBank 文件应当以文本方式读取"));
       }
       return parseGenBank(contents, onWarnings);
     }
     case "fasta": {
       if (typeof contents !== "string") {
-        throw new Error("FASTA 文件应当以文本方式读取");
+        throw new Error(tr("FASTA 文件应当以文本方式读取"));
       }
       return parseFasta(contents, onWarnings);
     }
     case "snapgene": {
       if (typeof contents === "string") {
-        throw new Error("SnapGene（.dna）文件应当以二进制方式读取");
+        throw new Error(tr("SnapGene（.dna）文件应当以二进制方式读取"));
       }
       return parseSnapGene(contents, portableBasename(filename));
     }
     case "ab1": {
       if (typeof contents === "string") {
-        throw new Error("测序峰图（.ab1）文件应当以二进制方式读取");
+        throw new Error(tr("测序峰图（.ab1）文件应当以二进制方式读取"));
       }
       return parseAb1Document(contents, portableBasename(filename));
     }
@@ -111,7 +112,7 @@ async function parseAb1Document(
   // ArrayBuffer.isView (not instanceof) so node Buffers from tests and other
   // realms pass the same binary check as browser Uint8Arrays.
   if (!ArrayBuffer.isView(bytes) || bytes.byteLength === 0) {
-    throw new Error("测序峰图文件是空的");
+    throw new Error(tr("测序峰图文件是空的"));
   }
   // Wrap the bytes in a File: the bio-parser's browser path reads through
   // FileReader, which is the reliable route in the Tauri webview and in
@@ -174,7 +175,7 @@ export function exportToGenbank(doc: SequenceDocument): string {
   });
 
   if (!result || typeof result !== "string") {
-    throw new Error("GenBank 导出失败");
+    throw new Error(tr("GenBank 导出失败"));
   }
   // bio-parsers emits these two headers before column 13. Fixed-column
   // GenBank readers otherwise truncate the accession/version on re-import.
@@ -210,8 +211,8 @@ export function exportSequenceFile(
   if (!format) {
     const ext = filename.includes(".")
       ? filename.slice(filename.lastIndexOf("."))
-      : "无扩展名";
-    throw new Error(`不支持导出这种文件类型（${ext}）。可以导出为 GenBank（.gb）、FASTA（.fa）或 SnapGene（.dna）。`);
+      : tr("无扩展名");
+    throw new Error(tr("不支持导出这种文件类型（{0}）。可以导出为 GenBank（.gb）、FASTA（.fa）或 SnapGene（.dna）。", ext));
   }
   switch (format) {
     case "genbank":
@@ -221,6 +222,6 @@ export function exportSequenceFile(
     case "snapgene":
       return exportToSnapGene(doc);
     case "ab1":
-      throw new Error("测序峰图（.ab1）只能导入，不能导出");
+      throw new Error(tr("测序峰图（.ab1）只能导入，不能导出"));
   }
 }

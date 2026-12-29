@@ -7,6 +7,7 @@
  * callback instead of mutating OVE directly.
  */
 
+import { tr } from "../i18n/messages";
 import type { OveSequenceData } from "@teselagen/ove";
 import { parseAndValidatePatch, validatePatch } from "../agent/patchEngine";
 import { fingerprintDocument } from "../agent/fingerprint";
@@ -325,7 +326,7 @@ export class OveCommandBridge {
 
   setTranslationMode(mode: TranslationMode): void {
     this.readCurrentState();
-    if (!this.options.onTranslationModeChange) throw new OveCommandBridgeError("command_unavailable", "翻译显示命令尚未就绪");
+    if (!this.options.onTranslationModeChange) throw new OveCommandBridgeError("command_unavailable", tr("翻译显示命令尚未就绪"));
     this.options.onTranslationModeChange(mode);
   }
 
