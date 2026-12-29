@@ -1,6 +1,7 @@
 """Test installation, Windows Shell launch of the Startup link and manual recovery."""
 from contextlib import closing, contextmanager
 import hashlib
+from http import HTTPStatus
 import http.client
 import json
 import os
@@ -194,8 +195,15 @@ def check(archive):
                 resp = conn.getresponse()
                 if not auth:
                     return resp.status
-                assert resp.status == 210
+                assert resp.status == HTTPStatus.OK, (method, resp.status)
                 return json.loads(resp.read())["result"]
+
+        def listed_tools():
+            tools = rpc("tools/list", {})["tools"]
+            assert len(tools) == 21
+            assert sum(t["name"].startswith("genecode_") for t in tools) == 7
+            assert sum(t.get("_meta", {}).get("ui", {}).get("visibility") == ["app"] for t in tools) == 14
+            return tools
 
         def tool(name, **kwargs):
             return rpc("tools/call", {"name": name, "arguments": kwargs})["structuredContent"]
@@ -223,8 +231,7 @@ def check(archive):
             assert rpc("tools/list", {}, False) == 401
             subprocess.run(shell_cmd, check=True, env=login_env, timeout=55)
             assert b"No new process started" in (state / "workbuddy-service.log").read_bytes()
-            tools = rpc("tools/list", {})["tools"]
-            assert len(tools) == 21
+            tools = listed_tools()
             assert tool("app_language")["preference"] in {"zh", "en", "system"}
             assert next(t["_meta"] for t in tools if t["name"] == "app_language")["ui"]["visibility"] == ["app"]
             meta = next(t["_meta"] for t in tools if t["name"] == "genecode_open")
@@ -239,7 +246,7 @@ def check(archive):
             assert tool("genecode_read_state", reference_id=ref["referenceId"])["reference"] == ref
         with test_service(launcher, env):
             assert rpc("tools/list", {}, False) == 401
-            assert len(rpc("tools/list", {})["tools"]) == 21
+            listed_tools()
     print("PASS Windows WorkBuddy: sign-in .lnk via Windows Shell, reinstall, opt-out, restore, "
           "duplicate launch, auth, UI, 14 bp readback and .cmd recovery.")
 
