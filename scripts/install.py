@@ -48,17 +48,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--client", choices=["codex", "deepseek", "workbuddy"], required=True)
     parser.add_argument("--project", type=Path, default=Path.home() / "Projects" / "GeneCode")
-    parser.add_argument("--experimental-windows", action="store_true",
-                        help="Opt in to native Windows testing for Codex Desktop or DeepSeek Harness.")
+    # Older Windows prompts may still include the opt-in flag. It no longer gates installation.
+    parser.add_argument("--experimental-windows", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--install", action="store_true", help="Apply the plan. Without this flag nothing is written.")
     opt = parser.parse_args()
     if sys.platform not in ("darwin", "linux", "win32") or (opt.client == "workbuddy" and sys.platform != "darwin"):
         parser.error("Choose macOS, Linux or native Windows. The WorkBuddy login service requires macOS.")
-    if sys.platform == "win32":
-        print("Experimental native Windows support. Desktop panel and draft insertion require a manual check.")
-        if opt.install and not opt.experimental_windows:
-            parser.error("To test on Windows, preview first and explicitly add --experimental-windows to --install.")
-    elif opt.experimental_windows:
+    if opt.experimental_windows and sys.platform != "win32":
         parser.error("For Windows, use native Windows Python outside WSL.")
     if sys.version_info < (3, 9):
         parser.error("Run with Python 3.11+ or use uv with Python 3.12.")

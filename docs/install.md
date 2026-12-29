@@ -1,30 +1,30 @@
 # GeneCode MCP 安装说明
 
-从 [GitHub Release](https://github.com/zjuphD/GeneCode/releases/tag/mcp-v0.2.5) 下载安装包 [GeneCode-MCP-0.2.5-install.zip](https://github.com/zjuphD/GeneCode/releases/download/mcp-v0.2.5/GeneCode-MCP-0.2.5-install.zip) 和 [SHA256SUMS](https://github.com/zjuphD/GeneCode/releases/download/mcp-v0.2.5/SHA256SUMS)，先核对 ZIP 的 SHA-256，再解压。GitHub 自动生成的 Source code 是开发用源码。只有能操作本机的 Agent 才能修改本机客户端配置。安装包内含编译好的编辑器，无需 Node.js。首次安装需联网下载 Python 依赖。
+从 [GitHub Release](https://github.com/zjuphD/GeneCode/releases/tag/mcp-v0.2.6) 下载安装包 [GeneCode-MCP-0.2.6-install.zip](https://github.com/zjuphD/GeneCode/releases/download/mcp-v0.2.6/GeneCode-MCP-0.2.6-install.zip) 和 [SHA256SUMS](https://github.com/zjuphD/GeneCode/releases/download/mcp-v0.2.6/SHA256SUMS)，先核对 ZIP 的 SHA-256，再解压。GitHub 自动生成的 Source code 是开发用源码。只有能操作本机的 Agent 才能修改本机客户端配置。安装包内含编译好的编辑器，无需 Node.js。首次安装需联网下载 Python 依赖。
 
 ## 发给 Agent
 
 ~~~text
-请在本机为当前桌面客户端安装 GeneCode MCP 0.2.5，先识别系统和客户端。
-从 https://github.com/zjuphD/GeneCode/releases/tag/mcp-v0.2.5
-下载 GeneCode-MCP-0.2.5-install.zip 和 SHA256SUMS，校验 ZIP 的 SHA-256 后解压，按 INSTALL.md 先预览再安装。
-只配置当前客户端并备份原配置，不用管理员权限，不上传项目数据。Windows 仅试用，写入前先问我。WorkBuddy 仅限 macOS，注册登录服务前先问我。
-报告自检结果和备份位置。重启后用示例验证右栏和“引用选区”进入对话草稿，不自动发送。
+请在本机给当前桌面客户端安装 GeneCode MCP 0.2.6。先确认操作系统和客户端。
+从 https://github.com/zjuphD/GeneCode/releases/tag/mcp-v0.2.6 下载 GeneCode-MCP-0.2.6-install.zip 和 SHA256SUMS。
+核对 ZIP 的 SHA-256，解压阅读 INSTALL.md，先预览、备份再安装。仅配置当前客户端，不用管理员权限，不上传项目数据。
+Windows 用原生 Python，WorkBuddy 只支持 macOS，注册登录服务前先问我。
+报告自检结果和备份位置。重启后用示例检查右栏、引用选区进入草稿和另存为，不自动发送。
 ~~~
 
 ## 下载与校验
 
-先确认系统和目标客户端。Windows 请转到下方的 [Windows 试用](#windows) 一节。macOS 和 Linux 用户请新建临时目录，在目录内执行以下命令。任何一步失败都应停止。校验文件只需匹配本次下载的 ZIP。macOS 和带有 shasum 的 Linux 可用下列命令，其他 Linux 可将 `shasum -a 256` 替换为 `sha256sum`。
+先确认系统和目标客户端。Windows 请转到下方的 [Windows 安装](#windows) 一节。macOS 和 Linux 用户请新建临时目录，在目录内执行以下命令。任何一步失败都应停止。校验文件只需匹配本次下载的 ZIP。macOS 和带有 shasum 的 Linux 可用下列命令，其他 Linux 可将 `shasum -a 256` 替换为 `sha256sum`。
 
 ~~~sh
 set -e
-base='https://github.com/zjuphD/GeneCode/releases/download/mcp-v0.2.5'
-kit='GeneCode-MCP-0.2.5-install.zip'
+base='https://github.com/zjuphD/GeneCode/releases/download/mcp-v0.2.6'
+kit='GeneCode-MCP-0.2.6-install.zip'
 curl -fL "$base/$kit" -o "$kit"
 curl -fL "$base/SHA256SUMS" -o SHA256SUMS
 awk -v name="$kit" '$2==name { print $1 "  " name }' SHA256SUMS | shasum -a 256 -c -
 unzip "$kit"
-cd GeneCode-MCP-0.2.5
+cd GeneCode-MCP-0.2.6
 shasum -a 256 -c SHA256SUMS
 ~~~
 
@@ -51,14 +51,18 @@ python3 -I install.py --client codex --install
 
 ## Windows
 
-Windows 原生环境仅开放 Codex Desktop 和 DeepSeek Harness 试用。要求 Python 3.11+，建议 3.12。不要在 WSL 中配置 Windows 桌面客户端。若客户端实际在 WSL 内运行，先确认配置位置。WorkBuddy 的 macOS 登录服务无法在 Windows 上注册。试用者请先关闭目标客户端，检查预览路径，确认同意后才写入。Windows 桌面右栏和草稿引用尚待真人验证。
+Codex Desktop 和 DeepSeek Harness 可以直接在 Windows 上安装。
 
-在 PowerShell 新建临时目录，下载并验证安装包。用自己的系统 Python 替换下方的 `py -3.12` 也可以。DeepSeek Harness 用户将 `codex` 换成 `deepseek`。
+**Windows 实机验证通过。** 维护者已在 Codex Desktop 和 DeepSeek Harness Desktop 上逐项确认右栏打开、点击「引用选区」进入当前对话草稿，以及文件保存。安装器自检只验证 MCP 连接和编辑器资源。客户端版本不同，界面表现可能有差异。
+
+使用原生 PowerShell 和 Windows Python 3.11 或以上版本，推荐 3.12。不要通过 WSL 修改 Windows 客户端配置。WorkBuddy 的自动安装目前仅支持 macOS。
+
+下列命令会新建临时目录、下载并校验安装包，然后预览安装路径。若使用其他 Python 版本，请将 `py -3.12` 替换为对应的启动命令。DeepSeek Harness 用户将两处 `codex` 改为 `deepseek`。
 
 ~~~powershell
 $ErrorActionPreference = 'Stop'
-$base = 'https://github.com/zjuphD/GeneCode/releases/download/mcp-v0.2.5'
-$zip = 'GeneCode-MCP-0.2.5-install.zip'
+$base = 'https://github.com/zjuphD/GeneCode/releases/download/mcp-v0.2.6'
+$zip = 'GeneCode-MCP-0.2.6-install.zip'
 $dir = New-Item -ItemType Directory -Path (Join-Path $env:TEMP ([guid]::NewGuid().ToString()))
 Set-Location $dir.FullName
 Invoke-WebRequest "$base/$zip" -OutFile $zip
@@ -66,15 +70,16 @@ Invoke-WebRequest "$base/SHA256SUMS" -OutFile SHA256SUMS
 $expected = (Get-FileHash -Algorithm SHA256 $zip).Hash.ToLowerInvariant() + '  ' + $zip
 if ((Get-Content SHA256SUMS) -cnotcontains $expected) { throw 'Checksum mismatch' }
 Expand-Archive -LiteralPath $zip -DestinationPath .
-Set-Location GeneCode-MCP-0.2.5
+Set-Location GeneCode-MCP-0.2.6
 py -3.12 -I install.py --client codex
 if ($LASTEXITCODE -ne 0) { throw 'Preview failed' }
 ~~~
 
-取得电脑使用者明确同意并核对路径后，再执行下面的试用命令。默认不会在 Windows 写入配置。
+核对项目和客户端配置路径后，运行安装命令。只预览时不写入配置。升级已安装的 Codex 或 DeepSeek Harness 时，使用与之前相同的项目目录。
 
 ~~~powershell
-py -3.12 -I install.py --client codex --experimental-windows --install
+py -3.12 -I install.py --client codex --install
+if ($LASTEXITCODE -ne 0) { throw 'Installation failed' }
 ~~~
 
 重启客户端后，用示例文档确认右栏能打开。先输入一行草稿，引用一小段，检查原文字保留且没有自动发送。用「另存为」保存测试副本，重新打开核对。反馈时只需提供系统和客户端版本、哪一步失败以及脱敏报错。

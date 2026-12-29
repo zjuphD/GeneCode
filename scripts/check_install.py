@@ -39,12 +39,10 @@ def main(archive: Path, checksum: Path | None = None) -> None:
             if file.name != "SHA256SUMS":
                 assert f"{hashlib.sha256(file.read_bytes()).hexdigest()}  {file.name}" in sums
 
-        def run(client, *, apply=False, opt_in=True, failure=False):
+        def run(client, *, apply=False, failure=False):
             args = [sys.executable, "-I", "install.py", "--client", client]
             if apply:
                 args.append("--install")
-                if sys.platform == "win32" and opt_in:
-                    args.append("--experimental-windows")
             result = subprocess.run(args, cwd=kit, env=env, timeout=300)
             assert (result.returncode != 0) == failure, (args, result.returncode)
 
@@ -52,10 +50,8 @@ def main(archive: Path, checksum: Path | None = None) -> None:
         dsh = home / ".dsh" / "profiles" / "desktop" / "cordis.patch.yml"
         state = home / ".local" / "share" / "genecode" / "paired"
         run("codex")
-        if sys.platform == "win32":
-            run("codex", apply=True, opt_in=False, failure=True)
         if sys.platform != "darwin":
-            run("workbuddy", failure=True)
+            run("workbuddy", apply=True, failure=True)
         assert not any(home.iterdir()), "Preview wrote into the empty profile"
         codex.parent.mkdir()
         old = '[mcp_servers.other]\ncommand = "keep-this"\n'
