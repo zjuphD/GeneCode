@@ -1,4 +1,4 @@
-"""Exercise the unified installer and WorkBuddy with an isolated Windows profile and real .cmd."""
+"""Test installation, Windows Shell launch of the Startup link and manual recovery."""
 from contextlib import closing, contextmanager
 import hashlib
 import http.client
@@ -18,6 +18,9 @@ import win32con
 import win32event
 import win32job
 import win32process
+from win32com.shell import shell
+
+from genecode_mcp import windows_startup
 
 CMD = "Start-WorkBuddy-GeneCode.cmd"
 
@@ -76,16 +79,31 @@ def isolated_profile():
                 time.sleep(0.1)
 
 
+def open_shortcut(shortcut):
+    """Ask Windows Shell to open the generated .lnk inside the temporary process job."""
+    # SEE_MASK_NOCLOSEPROCESS | SEE_MASK_NOASYNC | SEE_MASK_FLAG_NO_UI
+    result = shell.ShellExecuteEx(fMask=0x40 | 0x100 | 0x400, lpVerb="open", lpFile=str(shortcut),
+                                  lpDirectory=str(shortcut.parent), nShow=win32con.SW_SHOWNORMAL)
+    with closing(result["hProcess"]) as handle:
+        assert win32event.WaitForSingleObject(handle, 45000) == 0
+        assert win32process.GetExitCodeProcess(handle) == 0, "Windows Startup link failed"
+
+
 def check(archive):
     with isolated_profile() as tmp:
         home = tmp / "新用户 (QA)!"
         wb = home / "custom WorkBuddy"
         wb.mkdir(parents=True)
         project = home / "shared project"
+        roaming = home / "AppData/Roaming"
+        roaming.mkdir(parents=True)
+        startup = roaming / "Microsoft/Windows/Start Menu/Programs/Startup"
+        link = startup / windows_startup.NAME
         env = {k: v for k, v in os.environ.items()
                if not k.startswith(("GENECODE_", "CODEX_", "DSH_", "WORKBUDDY_")) and k not in
                {"CODEX_HOME", "DSH_HOME", "VIRTUAL_ENV", "PYTHONPATH", "GH_TOKEN", "GITHUB_TOKEN"}}
-        env.update(HOME=str(home), USERPROFILE=str(home), WORKBUDDY_HOME=str(wb), WORKBUDDY_SESSION_ID="install-test", GENECODE_NO_PAUSE="1")
+        env.update(HOME=str(home), USERPROFILE=str(home), APPDATA=str(roaming),
+                   WORKBUDDY_HOME=str(wb), WORKBUDDY_SESSION_ID="install-test", GENECODE_NO_PAUSE="1")
         root = archive.stem.removesuffix("-install")
         version = root.removeprefix("GeneCode-MCP-")
         with zipfile.ZipFile(archive) as z:
@@ -110,6 +128,7 @@ def check(archive):
         state = base / "paired"
         setup()
         assert not base.exists() and not project.exists() and json.loads(config.read_text()) == existing
+        assert not link.exists(), "Preview created a login item"
         with test_service(kit, env, setup=[*command, "--install"]):
             running = json.loads(config.read_text(encoding="utf-8"))["mcpServers"]["genecode"]
             first = urlsplit(running["url"])
@@ -118,7 +137,17 @@ def check(archive):
                 conn.request("GET", "/mcp")
                 assert conn.getresponse().status == 401, "Service was not started by install.py"
             before = config.read_bytes()
+            saved_link = link.read_bytes()
+            expected = windows_startup.expected(base, version)
+            assert windows_startup.matches(windows_startup.read_link(link), expected)
             setup("--client", "workbuddy", "--install")
+            assert list(startup.glob("*.lnk")) == [link] and saved_link == link.read_bytes()
+            setup("--install", "--no-autostart")
+            assert not link.exists() and config.read_bytes() == before
+            login_backup, = state.glob("login-backup-*/*.lnk")
+            assert login_backup.read_bytes() == saved_link
+            setup("--install")
+            assert windows_startup.matches(windows_startup.read_link(link), expected)
         backup, = state.glob("config-backup-*")
         # The installer expands 8.3 names such as RUNNER~1 in the Windows temp path.
         manifest = json.loads((backup / "restore.json").read_text(encoding="utf-8"))
@@ -136,7 +165,8 @@ def check(archive):
         launcher = base / f"workbuddy-windows-{version}"
         assert "genecode_mcp.workbuddy_windows" in (launcher / CMD).read_text(encoding="ascii")
         assert version in (launcher / CMD).read_text(encoding="ascii")
-        assert all(token.encode() not in path.read_bytes() for path in launcher.iterdir())
+        assert all(token.encode() not in path.read_bytes() for path in [*launcher.iterdir(), link])
+        assert token.encode("utf-16le") not in link.read_bytes()
 
         def rpc(method, params, auth=True):
             with closing(http.client.HTTPConnection("127.0.0.1", url.port, timeout=8)) as conn:
@@ -169,8 +199,13 @@ def check(archive):
         config.write_text(json.dumps(invalid), encoding="utf-8")
         assert b"do not match" in refuse()
         config.write_bytes(before)
-        with test_service(launcher, env):
+        # Recreate a sign-in with no active WorkBuddy chat or installer environment.
+        login_env = {k: v for k, v in env.items() if not k.startswith(("GENECODE_", "WORKBUDDY_"))}
+        shell_cmd = [sys.executable, "-I", "-X", "utf8", str(Path(__file__).resolve()), "--open", str(link)]
+        with test_service(startup, login_env, setup=shell_cmd):
             assert rpc("tools/list", {}, False) == 401
+            subprocess.run(shell_cmd, check=True, env=login_env, timeout=55)
+            assert b"No new process started" in (state / "workbuddy-service.log").read_bytes()
             tools = rpc("tools/list", {})["tools"]
             assert len(tools) == 20
             meta = next(t["_meta"] for t in tools if t["name"] == "genecode_open")
@@ -183,8 +218,17 @@ def check(archive):
                        selection={"start": 35, "end": 49})["reference"]
             assert ref["length"] == 14 and not ref["stale"]
             assert tool("genecode_read_state", reference_id=ref["referenceId"])["reference"] == ref
-    print("PASS unified WorkBuddy ZIP on Windows: auto, first start, reinstall, backups, .cmd restart, auth, UI and 14 bp.")
+        with test_service(launcher, env):
+            assert rpc("tools/list", {}, False) == 401
+            assert len(rpc("tools/list", {})["tools"]) == 20
+    print("PASS Windows WorkBuddy: sign-in .lnk via Windows Shell, reinstall, opt-out, restore, "
+          "duplicate launch, auth, UI, 14 bp readback and .cmd recovery.")
 
 
 if __name__ == "__main__":
-    check(Path(sys.argv[1]).resolve())
+    if sys.argv[1] == "--open":
+        shortcut = Path(sys.argv[2]).resolve()
+        assert shortcut == windows_startup.startup_path().resolve()
+        open_shortcut(shortcut)
+    else:
+        check(Path(sys.argv[1]).resolve())

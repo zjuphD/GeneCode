@@ -128,9 +128,11 @@ def test_windows_existing_service_keeps_port_and_token(tmp_path, monkeypatch):
                 workbuddy=home, workbuddy_only=True, workbuddy_port=43111)
     config = home / "mcp.json"
     before = config.read_bytes()
-    with patch.object(win, "start") as start:
+    monkeypatch.setattr(win.windows_startup, "startup_path", lambda: tmp_path / "test.lnk")
+    with patch.object(win, "start") as start, patch.object(win.windows_startup, "set_startup") as register:
         win.configure(project, home)
         start.assert_called_once_with(existing=True)
+        register.assert_called_once_with(win.BASE, True)
         win.configure(project, home)
     assert before == config.read_bytes()
     cmd = (launcher / win.CMD).read_text(encoding="ascii")

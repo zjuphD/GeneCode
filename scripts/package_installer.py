@@ -22,7 +22,7 @@ def build(wheel: Path) -> Path:
         "INSTALL-PROMPT.txt": prompt,
     }
     with ZipFile(io.BytesIO(files[wheel.name])) as pkg:
-        for name in ("doctor.py", "ui_dist/app.html", "dsh_panel/client.js", "workbuddy_macos.py", "workbuddy_windows.py"):
+        for name in ("doctor.py", "ui_dist/app.html", "dsh_panel/client.js", "workbuddy_macos.py", "workbuddy_windows.py", "windows_startup.py"):
             if not pkg.read("genecode_mcp/" + name):
                 raise ValueError("Incomplete wheel")
     files["SHA256SUMS"] = "".join(f"{hashlib.sha256(b).hexdigest()}  {name}\n" for name, b in files.items()).encode()

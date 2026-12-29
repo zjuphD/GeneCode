@@ -108,7 +108,7 @@ jobs:
           python -I -m zipfile -e kit/*-install.zip verified-kit
           python -m pip install pytest verified-kit/GeneCode-MCP-*/*.whl
           python -I -m pytest -q tests/test_panels.py
-      - name: Check Windows WorkBuddy automatic first start and manual restart
+      - name: Check Windows WorkBuddy sign-in shortcut, opt-out, restart and reference readback
         if: runner.os == 'Windows'
         shell: bash
         run: python -I scripts/check_workbuddy_windows.py kit/*-install.zip

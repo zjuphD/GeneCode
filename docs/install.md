@@ -1,12 +1,12 @@
 # GeneCode 统一安装指南
 
-[GeneCode MCP 0.2.7 发布页](https://github.com/zjuphD/GeneCode/releases/tag/mcp-v0.2.7)提供一个 `GeneCode-MCP-0.2.7-install.zip`。三个客户端共用同一份编辑器和一个 `install.py`。首次安装需要联网下载 Python 依赖，不需要管理员权限或 Node.js。
+[GeneCode MCP 0.2.8 发布页](https://github.com/zjuphD/GeneCode/releases/tag/mcp-v0.2.8)提供一个 `GeneCode-MCP-0.2.8-install.zip`。三个客户端共用同一份编辑器和一个 `install.py`。首次安装需要联网下载 Python 依赖，不需要管理员权限或 Node.js。
 
 ## 发给当前客户端的安装提示词
 
 ```text
 请给当前桌面客户端安装 GeneCode。从 https://github.com/zjuphD/GeneCode/releases/latest 下载唯一的 *-install.zip 和 SHA256SUMS，校验后解压并阅读 INSTALL.md。
-用本机 Python 运行 install.py 自动识别系统和客户端，先预览，仅为当前客户端加 --install 执行安装。若识别不明确，按当前客户端指定 --client，仍无法确定再问我。保留已有配置和项目，注册登录服务前先问我。
+用本机 Python 运行 install.py 自动识别系统和客户端，先预览，仅为当前客户端加 --install 执行安装。若识别不明确，按当前客户端指定 --client，仍无法确定再问我。保留已有配置和项目。如果当前客户端是 WorkBuddy，请为当前用户启用 GeneCode 登录自启。
 不要使用管理员权限或上传项目数据。报告自检和备份位置，重启后用示例核对右栏、引用进入草稿和另存为，不自动发送。
 ```
 
@@ -28,13 +28,13 @@
 
 ~~~sh
 set -e
-base='https://github.com/zjuphD/GeneCode/releases/download/mcp-v0.2.7'
-kit='GeneCode-MCP-0.2.7-install.zip'
+base='https://github.com/zjuphD/GeneCode/releases/download/mcp-v0.2.8'
+kit='GeneCode-MCP-0.2.8-install.zip'
 curl -fL "$base/$kit" -o "$kit"
 curl -fL "$base/SHA256SUMS" -o SHA256SUMS
 python3 -I -c 'import hashlib,pathlib,sys; p=pathlib.Path(sys.argv[1]); ok=hashlib.sha256(p.read_bytes()).hexdigest()+"  "+p.name in pathlib.Path("SHA256SUMS").read_text().splitlines(); sys.exit(0 if ok else "Checksum mismatch")' "$kit"
 python3 -I -m zipfile -e "$kit" .
-cd GeneCode-MCP-0.2.7
+cd GeneCode-MCP-0.2.8
 python3 -I install.py
 ~~~
 
@@ -46,21 +46,23 @@ python3 -I install.py
 
 ~~~powershell
 $ErrorActionPreference = 'Stop'
-$base = 'https://github.com/zjuphD/GeneCode/releases/download/mcp-v0.2.7'
-$zip = 'GeneCode-MCP-0.2.7-install.zip'
+$base = 'https://github.com/zjuphD/GeneCode/releases/download/mcp-v0.2.8'
+$zip = 'GeneCode-MCP-0.2.8-install.zip'
 Invoke-WebRequest "$base/$zip" -OutFile $zip -UseBasicParsing
 Invoke-WebRequest "$base/SHA256SUMS" -OutFile SHA256SUMS -UseBasicParsing
 $hash = (Get-FileHash $zip -Algorithm SHA256).Hash
 if ((Get-Content SHA256SUMS) -notcontains "$hash  $zip") { throw 'Checksum mismatch' }
 Expand-Archive -LiteralPath $zip -DestinationPath .
-Set-Location GeneCode-MCP-0.2.7
+Set-Location GeneCode-MCP-0.2.8
 py -3 -I -X utf8 install.py
 if ($LASTEXITCODE -ne 0) { throw 'Review the preview before installing' }
 ~~~
 
 核对预览后运行 `py -3 -I -X utf8 install.py --install`。如果预览需要指定客户端，安装时也带上同一 `--client` 参数。
 
-WorkBuddy 首次安装时会启动本机服务。安装器不添加 Windows 登录启动项。下次登录后双击 `%USERPROFILE%\.local\share\genecode\workbuddy-windows-0.2.7\Start-WorkBuddy-GeneCode.cmd`。升级时若旧版已占用端口，安装器不会结束或替换正在运行的进程。请保存工作并在下一次登录后使用新版启动脚本。详情见[Windows 桌面使用说明](https://github.com/zjuphD/GeneCode/blob/mcp-v0.2.7/docs/windows-desktop.zh-CN.md)。
+为 WorkBuddy 安装或升级时，安装器默认启动 GeneCode 服务，并在当前用户的 `shell:startup` 文件夹中创建一个 `GeneCode for WorkBuddy.lnk` 快捷方式。重新登录 Windows 后服务会自动启动，无需手动运行脚本。它只在本机监听，不会打开聊天窗口。若旧服务正在运行，新版本会在下次登录时接替，不会强行关闭旧进程。
+
+如需关闭自启，可以在「设置 → 应用 → 启动」中禁用对应项目，或在安装目录运行 `py -3 -I -X utf8 install.py --client workbuddy --install --no-autostart`。后一种方式仅移除本程序管理的快捷方式，保留连接器和本次登录的服务。删除安装目录后也可以按 Win + R，输入 `shell:startup`，只移除上述快捷方式。详见[Windows 使用说明](https://github.com/zjuphD/GeneCode/blob/mcp-v0.2.8/docs/windows-desktop.zh-CN.md)。
 
 ## 验收和撤销
 
@@ -68,4 +70,4 @@ WorkBuddy 首次安装时会启动本机服务。安装器不添加 Windows 登�
 
 退出目标客户端后，可以根据日志给出的备份目录和 `restore.json` 撤销本次配置。若安装后还有其他改动，请逐项合并。值为 null 表示原先不存在，只移除本次新增的项目。不要共享备份、令牌或客户端配置。
 
-WorkBuddy 在 Windows 注销后停止服务，在 macOS 上用 `launchctl bootout "gui/$(id -u)/local.genecode.workbuddy"` 停止，再移走本次新增的登录项或恢复日志中的旧版登录项备份。保留其他客户端使用的运行环境、项目和私有数据。
+WorkBuddy 在 Windows 上请先移除上述启动快捷方式，注销后服务会停止。在 macOS 上用 `launchctl bootout "gui/$(id -u)/local.genecode.workbuddy"` 停止，再移走本次新增的登录项或恢复日志中的旧版登录项备份。保留其他客户端使用的运行环境、项目和私有数据。

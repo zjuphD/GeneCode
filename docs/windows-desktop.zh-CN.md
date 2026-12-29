@@ -4,11 +4,22 @@ Codex、DeepSeek Harness 和 WorkBuddy 均使用[统一安装包](install.md#win
 
 ## WorkBuddy 本地服务
 
-首次安装时，安装器将配置当前用户的 `mcp.json`，保留其他连接器和自定义技能，自动启动需要鉴权的本机服务。服务仅监听 `127.0.0.1`。安装器尊重 `WORKBUDDY_HOME`，默认目录是 `%USERPROFILE%\.workbuddy`。不会添加登录启动项或自动信任连接器。
+安装器在当前用户的 `mcp.json` 中配置 GeneCode，保留其他连接器和自定义技能。服务只监听 `127.0.0.1`，需要本机凭证。安装器尊重 `WORKBUDDY_HOME`，默认目录是 `%USERPROFILE%\.workbuddy`。不会替你信任连接器。
+
+### 登录自动启动
+
+从 0.2.8 起，首次安装会启动服务，并为当前 Windows 账户添加 `GeneCode for WorkBuddy.lnk`。如果使用 0.2.7 或更早版本，在 WorkBuddy 中发送[统一安装提示词](../INSTALL-PROMPT.txt)升级一次即可。此后每次登录 Windows 会启动 GeneCode 的本地连接器，WorkBuddy 聊天窗口不会自动打开。
+
+安装器生成的快捷方式指向当前用户的 GeneCode 运行环境。重复安装不会添加多个启动项。升级时只更新符合 GeneCode 管理规则的快捷方式，旧项备份在私有目录的 `login-backup-*` 中。遇到同名的其他快捷方式时，安装器保留原文件并停止。
 
 重启 WorkBuddy，在「专家·技能·连接器 → 连接器 → 自定义连接器」核对 GeneCode 的地址和端口，再决定是否信任。发起新对话，要求在右栏打开 GeneCode。点「引用选区」后核对左侧草稿，发送需要另行点击。
 
-重新登录 Windows 后，双击 `%USERPROFILE%\.local\share\genecode\workbuddy-windows-0.2.7\Start-WorkBuddy-GeneCode.cmd`。升级后请使用新版启动器。端口被占用时不会启动第二份服务。请先核对连接器，勿结束来源不明的进程。保留其他客户端使用的运行环境和项目，撤销方式见[安装指南](install.md)。
+### 检查和关闭
+
+- 按 Win + R，输入 `shell:startup`，查找 `GeneCode for WorkBuddy`。也可在「设置 → 应用 → 启动」核对是否已禁用。参见[微软的启动应用说明](https://support.microsoft.com/en-us/windows/experience/startup-boot/configure-startup-applications-in-windows)。
+- 需要关闭时，可删除上述快捷方式或用 `py -3 -I -X utf8 install.py --client workbuddy --install --no-autostart`。保留手动启动能力。再次安装时省略 `--no-autostart` 即可恢复快捷方式。若在系统设置里禁用过，需要在那里重新启用。
+- 如果 Windows 策略禁止自启，或需排查连接问题，手动恢复入口为 `%USERPROFILE%\.local\share\genecode\workbuddy-windows-0.2.8\Start-WorkBuddy-GeneCode.cmd`。日志在 `%USERPROFILE%\.local\share\genecode\paired\workbuddy-service.log`。不要分享凭证和私有配置。
+- 端口占用时不会启动第二份服务。升级时如果旧服务仍在运行，请保留原进程，新版会在下次登录后生效。撤销方式见[安装指南](install.md)。
 
 ## 历史 Windows 三端桌面实测
 

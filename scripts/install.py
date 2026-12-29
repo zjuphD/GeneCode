@@ -140,6 +140,8 @@ def main():
     parser.add_argument("--project", type=Path, default=Path.home() / "Projects" / "GeneCode")
     parser.add_argument("--experimental-windows", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--install", action="store_true", help="Apply the plan. Without this flag nothing is written.")
+    parser.add_argument("--no-autostart", action="store_true",
+                        help="Windows WorkBuddy only: do not add, or remove, GeneCode's login shortcut.")
     opt = parser.parse_args()
     if sys.platform not in SYSTEMS:
         parser.error("Use macOS, Linux or native Windows Python.")
@@ -158,6 +160,8 @@ def main():
             parser.error(str(exc))
     if client == "workbuddy" and sys.platform == "linux":
         parser.error("WorkBuddy requires Windows or macOS. No changes made.")
+    if opt.no_autostart and (client != "workbuddy" or sys.platform != "win32"):
+        parser.error("--no-autostart is only available for WorkBuddy on Windows.")
     root = Path(__file__).resolve().parent
     wheels = list(root.glob("genecode_mcp-*-py3-none-any.whl"))
     if len(wheels) != 1:
@@ -196,7 +200,9 @@ def main():
     if client == "workbuddy":
         if sys.platform == "win32":
             launcher = base / f"workbuddy-windows-{version}" / "Start-WorkBuddy-GeneCode.cmd"
-            print(f"Authenticated local service. Windows launcher: {launcher}\nNo login item is added.", flush=True)
+            action = "Remove" if opt.no_autostart else "Enable"
+            print(f"{action} current-user login startup: shell:startup / GeneCode for WorkBuddy.lnk"
+                  f"\nManual recovery launcher: {launcher}", flush=True)
         else:
             print("WorkBuddy adds a local skill and an authenticated macOS login service.", flush=True)
     if not opt.install:
@@ -207,7 +213,8 @@ def main():
     module = [python, "-I", "-X", "utf8", "-m"]
     run(*module, "genecode_mcp.doctor", client, version, timeout=60)
     if client == "workbuddy" and sys.platform == "win32":
-        run(*module, "genecode_mcp.workbuddy_windows", "--configure", project, profile)
+        flags = ["--no-autostart"] if opt.no_autostart else []
+        run(*module, "genecode_mcp.workbuddy_windows", "--configure", project, profile, *flags)
     else:
         run(*module, *command, "--project", project, "--data-dir", data, "--install",
             env={**os.environ, CLIENTS[client]: str(profile)})

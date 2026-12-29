@@ -20,7 +20,7 @@ uv pip install -e ".[dev]"
 
 ## WorkBuddy
 
-Windows 和 macOS 使用[统一安装包](install.md)。Windows 上首次安装自动启动本机服务，重启 WorkBuddy 后检查自定义连接器。启动器只监听带认证的本机回环地址。登录 Windows 后需要手动重启服务。
+Windows 和 macOS 使用[统一安装包](install.md)。Windows 上首次安装自动启动本机服务，重启 WorkBuddy 后检查自定义连接器。启动器只监听带认证的本机回环地址。此后登录 Windows 时服务会自动启动。[检查或关闭自启](windows-desktop.zh-CN.md)。
 
 在 macOS 上安装同一个 Python 包后，单独运行下面的命令。若已配对其它客户端，请使用它们的项目目录和私有数据目录。只接入 WorkBuddy 时可跳过前面的 Codex 和 Harness 配对命令。
 

@@ -1,5 +1,6 @@
 """Configure or start GeneCode's authenticated WorkBuddy service on Windows."""
 import argparse
+from contextlib import redirect_stderr, redirect_stdout
 import json
 from pathlib import Path
 import re
@@ -7,7 +8,7 @@ import socket
 import subprocess
 import sys
 
-from genecode_mcp import __version__
+from genecode_mcp import __version__, windows_startup
 from genecode_mcp.pair import WORKBUDDY_TOKEN, _write, install, load_http_token
 # These helpers build and probe a loopback command without invoking launchctl.
 from genecode_mcp.workbuddy_macos import check_service, launch_config, select_port
@@ -55,7 +56,7 @@ exit /b 1
 """
 
 
-def configure(project, home):
+def configure(project, home, *, autostart=True):
     files = {LAUNCHER / CMD: launcher_script()}
     files[SETTINGS] = json.dumps({"project": str(project), "home": str(home)}, indent=2) + "\n"
     if LAUNCHER.is_symlink():
@@ -69,12 +70,15 @@ def configure(project, home):
         port = validate(current)
     else:
         port = select_port(home, None)
+    # Reject an unrelated shortcut before changing the connector or its credentials.
+    windows_startup.existing(windows_startup.startup_path(), BASE)
     install(project, DATA, Path.home() / ".codex", Path.home() / ".dsh", apply=True,
             workbuddy=home, workbuddy_only=True, workbuddy_port=port)
     for path, body in files.items():
         if not path.exists():
             _write(path, body)
-    print(f"After signing in to Windows again, run {LAUNCHER / CMD}.")
+    windows_startup.set_startup(BASE, autostart)
+    print(f"Manual recovery launcher: {LAUNCHER / CMD}")
     # A repeat install may encounter the already running service. Leave it alone.
     start(existing=current is not None)
 
@@ -93,7 +97,7 @@ def start(*, existing=False):
         except OSError as exc:
             if existing:
                 print(f"Port {port} is busy. No new process started. Service not verified. "
-                      "Check the connector and use the new launcher after signing in again.", file=sys.stderr)
+                      "Check the active connector in WorkBuddy.", file=sys.stderr)
                 return
             raise RuntimeError(f"Port {port} unavailable. Check whether GeneCode is running. No new process started.") from exc
 
@@ -114,18 +118,43 @@ def start(*, existing=False):
     print(f"GeneCode listening on 127.0.0.1:{port}. Check the connector in WorkBuddy.")
 
 
-if __name__ == "__main__":
+def login():
+    # pythonw has no console. Keep diagnostics local and do not start a second server.
+    if not DATA.is_dir():
+        return 1
+    with (DATA / "workbuddy-service.log").open("a", encoding="utf-8") as log:
+        with redirect_stdout(log), redirect_stderr(log):
+            try:
+                start(existing=True)
+            except (KeyError, AttributeError, TypeError, OSError, RuntimeError, ValueError) as exc:
+                print(f"GeneCode login startup failed ({type(exc).__name__}). Check the connector or reinstall.")
+                return 1
+    return 0
+
+
+def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--configure", type=Path, nargs=2, metavar=("PROJECT", "WORKBUDDY_HOME"))
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--configure", type=Path, nargs=2, metavar=("PROJECT", "WORKBUDDY_HOME"))
+    mode.add_argument("--login", action="store_true", help="Start the installed local service at sign-in.")
+    parser.add_argument("--no-autostart", action="store_true", help="Remove the managed Startup shortcut.")
     opt = parser.parse_args()
     if sys.platform != "win32":
         parser.error("Use the GeneCode Windows runtime.")
+    if opt.no_autostart and not opt.configure:
+        parser.error("Use --no-autostart with --configure.")
+    if opt.login:
+        return login()
     try:
         if opt.configure:
-            configure(*opt.configure)
+            configure(*opt.configure, autostart=not opt.no_autostart)
         else:
             start()
     except (KeyError, AttributeError, TypeError, json.JSONDecodeError):
         parser.error("Unexpected WorkBuddy settings. Review mcp.json and the launcher paths.")
     except (OSError, RuntimeError, ValueError) as exc:
         parser.error(str(exc))
+
+
+if __name__ == "__main__":
+    sys.exit(main())
