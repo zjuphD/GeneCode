@@ -145,7 +145,7 @@ def check(archive):
         state = base / "paired"
         setup()
         assert not base.exists() and not project.exists() and json.loads(config.read_text()) == existing
-        assert not link.exists(), "Preview created a login item"
+        assert not startup.exists(), "Lookup or preview created the Startup folder"
         with test_service(kit, env, setup=[*command, "--install"]):
             running = json.loads(config.read_text(encoding="utf-8"))["mcpServers"]["genecode"]
             first = urlsplit(running["url"])

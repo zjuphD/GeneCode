@@ -10,6 +10,9 @@ from typing import NamedTuple
 
 from . import __version__
 
+# Shlobj.h. A new account may have no Startup directory yet. Resolve the
+# Windows-selected path without requiring the folder or creating it on opt-out.
+CSIDL_FLAG_DONT_VERIFY = 0x4000
 NAME = "GeneCode for WorkBuddy.lnk"
 DESCRIPTION = "GeneCode for WorkBuddy - local connector at sign-in"
 ARGS = "-I -X utf8 -m genecode_mcp.workbuddy_windows --login"
@@ -30,9 +33,9 @@ def startup_path() -> Path:
     roaming = Path(os.environ["APPDATA"])
     if not roaming.is_absolute():
         raise ValueError("Expected an absolute Windows roaming profile path.")
-    current = Path(shell.SHGetFolderPath(0, shellcon.CSIDL_APPDATA, None, 0))
+    current = Path(shell.SHGetFolderPath(0, shellcon.CSIDL_APPDATA | CSIDL_FLAG_DONT_VERIFY, None, 0))
     if roaming.resolve() == current.resolve():
-        folder = Path(shell.SHGetFolderPath(0, shellcon.CSIDL_STARTUP, None, 0))
+        folder = Path(shell.SHGetFolderPath(0, shellcon.CSIDL_STARTUP | CSIDL_FLAG_DONT_VERIFY, None, 0))
     else:
         if not roaming.resolve().is_relative_to(Path.home().resolve()):
             raise ValueError("The roaming profile does not belong to this Windows user.")
