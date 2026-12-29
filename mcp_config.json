@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "genecode": {
+      "command": "bash",
+      "args": [
+        "${PLUGIN_ROOT}/bin/genecode-mcp",
+        "--data-dir",
+        "${PLUGIN_DATA}"
+      ]
+    }
+  }
+}

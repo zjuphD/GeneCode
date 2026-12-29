@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="GeneCode">
+  <defs>
+    <linearGradient id="gc-teal" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2a9d87"/>
+      <stop offset="100%" stop-color="#197060"/>
+    </linearGradient>
+    <linearGradient id="gc-amber" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#e59052"/>
+      <stop offset="100%" stop-color="#c96e32"/>
+    </linearGradient>
+    <linearGradient id="gc-blue" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#5198d9"/>
+      <stop offset="100%" stop-color="#316fb0"/>
+    </linearGradient>
+  </defs>
+  <circle cx="256" cy="256" r="180" fill="none" stroke="#8a96a0" stroke-opacity="0.34" stroke-width="24"/>
+  <path d="M 118.1 371.7 A 180 180 0 0 1 224.7 78.7" fill="none" stroke="url(#gc-teal)" stroke-width="64" stroke-linecap="round"/>
+  <path d="M 366.8 114.2 A 180 180 0 0 1 429.0 305.6" fill="none" stroke="url(#gc-amber)" stroke-width="64" stroke-linecap="round"/>
+  <path d="M 356.7 405.2 A 180 180 0 0 1 230.9 434.2" fill="none" stroke="url(#gc-blue)" stroke-width="64" stroke-linecap="round"/>
+</svg>

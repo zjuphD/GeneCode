@@ -1,0 +1,75 @@
+name: GeneCode checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+  release:
+    types: [published]
+permissions:
+  contents: read
+jobs:
+  test:
+    if: github.event_name != 'release'
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+        working-directory: ui
+      - run: npm run test:ci -- --maxWorkers=2 --minWorkers=1
+        working-directory: ui
+      - run: npm run build:mcp-app
+        working-directory: ui
+      - run: python -m pip wheel --no-deps -w dist .
+      - run: python -m pip install pytest dist/*.whl
+      - run: python -m pytest -q
+      - run: python scripts/check_editor_parity.py
+  install:
+    name: Install on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build an install kit from this checkout
+        if: github.event_name != 'release'
+        shell: bash
+        run: |
+          python -m pip wheel --no-deps -w dist .
+          python -I scripts/package_installer.py dist/*.whl
+          python -I scripts/check_install.py dist/*-install.zip
+      - name: Verify the public release ZIP and checksum
+        if: github.event_name == 'release'
+        shell: bash
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          set -e
+          [[ "$TAG" =~ ^mcp-v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          base="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$TAG"
+          kit="GeneCode-MCP-${TAG#mcp-v}-install.zip"
+          curl -fsSL --retry 5 --retry-all-errors "$base/$kit" -o "$kit"
+          curl -fsSL --retry 5 --retry-all-errors "$base/SHA256SUMS" -o SHA256SUMS
+          python -I scripts/check_install.py "$kit" SHA256SUMS
+      - name: Check the installed panel contracts with synthetic fixtures
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          python -m pip install pytest .
+          python -m pytest -q tests/test_panels.py -k "single_client or pipe_is_private or native_panel_and_fallback"

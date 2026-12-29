@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "genecode-mcp"
+version = "0.2.5"
+description = "Deterministic molecular biology engine and interactive plasmid/sequence editor MCP App for AI agents."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md", "ui/packages/genecode-ove/NOTICE"]
+requires-python = ">=3.11"
+dependencies = [
+    "mcp>=2.4.1,<3",
+    "uvicorn>=0.30",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/zjuphD/GeneCode"
+Releases = "https://github.com/zjuphD/GeneCode/releases"
+Issues = "https://github.com/zjuphD/GeneCode/issues"
+
+[project.scripts]
+genecode-mcp = "genecode_mcp.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["server"]
+
+[tool.setuptools.package-data]
+genecode_mcp = ["*.mjs", "workbuddy_skill.md", "dsh_panel/*.js", "dsh_panel/package.json", "ui_dist/*.html", "examples/*.gb"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

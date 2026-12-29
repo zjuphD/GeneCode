@@ -1,0 +1,12 @@
+{
+  "name": "genecode",
+  "displayName": "GeneCode",
+  "description": "Deterministic molecular biology design engine and interactive plasmid/sequence editor side-pane MCP App.",
+  "version": "0.2.5",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Open the bundled pUC19 plasmid in GeneCode, scan for EcoRI and HindIII sites, and highlight the polylinker MCS.",
+    "Design a silent point mutation in pUC19 to disrupt the EcoRI site and propose a verified SequencePatch in GeneCode for my review.",
+    "Design RT-qPCR primers for this construct and calculate SantaLucia nearest-neighbor Tm with reaction conditions."
+  ]
+}

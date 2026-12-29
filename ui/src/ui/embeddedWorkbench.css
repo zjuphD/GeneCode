@@ -1,0 +1,572 @@
+html[data-bioseeki-embedded] { --top-bar-height: 0px; height: 100%; width: 100%; }
+html[data-bioseeki-embedded] body,
+html[data-bioseeki-embedded] #root { height: 100%; min-height: 100vh; width: 100%; }
+[data-bioseeki-embedded] .app-shell.workbench { background: var(--color-bg); height: 100vh; width: 100%; }
+[data-bioseeki-embedded] .workbench .app-body { padding:0; gap:0; }
+[data-bioseeki-embedded] .workbench .app-body .main-area { min-width:0; padding:0; margin:0; border:0; border-radius:0; }
+[data-bioseeki-embedded] .editor-start { background:var(--color-surface); padding:clamp(16px,4vw,36px); }
+[data-bioseeki-embedded] .editor-start__icon { display:none; }
+[data-bioseeki-embedded] .editor-start__intro h1 { font-size:20px; }
+[data-bioseeki-embedded] .gc-recovery { flex:1 0 100%; }
+[data-bioseeki-embedded] .workspace-document-header:has(.gc-recovery) { flex-wrap:wrap; }
+[data-bioseeki-embedded] .document-tabs { display:flex; align-items:center; }
+[data-bioseeki-embedded] .document-tabs__list { min-width:0; }
+.gc-library-toggle { flex:none; display:grid; place-items:center; width:32px; height:30px; padding:0; margin-inline:4px; background:transparent; border:0; border-radius:5px; color:var(--color-text-secondary); }
+.gc-library-toggle:is(:hover,[aria-pressed=true]) { background:var(--color-bg-subtle); color:var(--color-text); }
+.gc-library-toggle svg { width:16px; height:16px; }
+.gc-recovery { flex:none; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:4px 10px; padding:5px 10px; font-size:12px; background:var(--color-surface-raised); color:var(--color-text); border-bottom:.5px solid var(--color-border); }
+.gc-recovery button { color:inherit; background:var(--color-bg-subtle); border:.5px solid var(--color-border); border-radius:5px; padding:4px 9px; cursor:pointer; }
+[data-bioseeki-embedded] .editor-start__kicker { display:none; }
+[data-bioseeki-embedded] .editor-start__actions { max-width:630px; width:100%; }
+[data-bioseeki-embedded] .editor-start__action { background:var(--color-surface); border-color:var(--color-border-subtle); box-shadow:none; }
+[data-bioseeki-embedded] .editor-start__action:hover { background:var(--color-bg-subtle); border-color:var(--color-border); }
+[data-bioseeki-embedded] .editor-start__glyph { background:transparent; color:var(--color-accent); }
+html[data-bioseeki-embedded][data-theme="light"] { color-scheme: light; }
+html[data-bioseeki-embedded][data-theme="dark"] { color-scheme: dark; }
+
+[data-bioseeki-embedded] .workbench.app-shell {
+  --gc-canvas: color-mix(in srgb, var(--color-bg) 60%, var(--color-bg-subtle));
+  --gc-map-label: var(--color-text);
+  --gc-part-label: var(--color-accent);
+  --gc-rule: color-mix(in srgb, var(--color-text-secondary) 34%, var(--gc-canvas));
+  --gc-guide: color-mix(in srgb, var(--color-text-secondary) 64%, var(--gc-canvas));
+  --gc-primer-ink: light-dark(#753c8b, #e6b5f6);
+}
+[data-bioseeki-embedded] .workbench .ove-editor-host {
+  --canvas-text: var(--color-text);
+  --canvas-muted: var(--color-text-secondary);
+  --canvas-border: var(--color-border);
+  --canvas-surface: var(--gc-canvas);
+  --canvas-accent: var(--color-accent);
+}
+[data-bioseeki-embedded] .workbench :is(.ove-editor-canvas, .ove-mount-node, .veLinearView, .genecode-sequence-panel, .genecode-sequence-scroll) {
+  background: var(--gc-canvas) !important;
+  color: var(--color-text);
+}
+[data-bioseeki-embedded] .workbench .sidebar-scrim {
+  z-index: 55;
+}
+[data-bioseeki-embedded] .workbench .sidebar {
+  z-index: 60;
+}
+/* Keep transient status toasts floating cleanly at bottom so Row 1 never shifts or wraps */
+[data-bioseeki-embedded=true] .workbench .doc-toolbar__status {
+  position: fixed;
+  bottom: 56px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1500;
+  padding: 6px 14px;
+  border-radius: 999px;
+  max-width: min(520px, calc(100vw - 32px));
+  font-size: 12px;
+  font-weight: 500;
+  border: 1px solid var(--color-border);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+  pointer-events: none;
+}
+/* Polish agent patch confirmation bar */
+[data-bioseeki-embedded=true] .workbench .agent-patch-bar {
+  margin: 0;
+  padding: 8px 12px;
+  border: 0;
+  border-bottom: 1px solid var(--color-border);
+  border-left: 3px solid var(--color-accent);
+  border-radius: 0;
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+}
+[data-bioseeki-embedded=true] .workbench .agent-patch-bar__primary {
+  background: var(--color-accent);
+  border-color: transparent;
+  color: #ffffff;
+  font-weight: 600;
+  padding: 5px 12px;
+}
+[data-bioseeki-embedded=true] .workbench .agent-patch-bar__primary:hover {
+  opacity: 0.92;
+  background: var(--color-accent);
+}
+[data-bioseeki-embedded=true] .workbench .agent-patch-bar__ghost {
+  padding: 5px 10px;
+  border-color: var(--color-border);
+  color: var(--color-text-secondary);
+}
+[data-bioseeki-embedded=true] .workbench .patch-change-list__seq--before .patch-change-list__seq-text {
+  background: color-mix(in srgb, #dc2626 12%, transparent);
+  color: color-mix(in srgb, #dc2626 85%, var(--color-text));
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+[data-bioseeki-embedded=true] .workbench .patch-change-list__seq--after .patch-change-list__seq-text {
+  background: color-mix(in srgb, #16a34a 14%, transparent);
+  color: color-mix(in srgb, #16a34a 85%, var(--color-text));
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+/* BlueprintJS dark-mode surface overrides (Manage Enzymes, Edit Feature, FindBar, Popovers) */
+html[data-bioseeki-embedded][data-theme="dark"] .bp3-dialog,
+html[data-bioseeki-embedded][data-theme="dark"] .bp3-dialog-header,
+html[data-bioseeki-embedded][data-theme="dark"] .bp3-dialog-body,
+html[data-bioseeki-embedded][data-theme="dark"] .bp3-dialog-footer,
+html[data-bioseeki-embedded][data-theme="dark"] .bp3-popover-content,
+html[data-bioseeki-embedded][data-theme="dark"] .bp3-menu {
+  background: var(--color-surface-raised) !important;
+  color: var(--color-text) !important;
+  border-color: var(--color-border) !important;
+}
+html[data-bioseeki-embedded][data-theme="dark"] .bp3-dialog :is(h1, h2, h3, h4, h5, h6, .bp3-heading),
+html[data-bioseeki-embedded][data-theme="dark"] .bp3-dialog label,
+html[data-bioseeki-embedded][data-theme="dark"] .bp3-dialog-body {
+  color: var(--color-text) !important;
+}
+html[data-bioseeki-embedded][data-theme="dark"] .bp3-dialog .bp3-button:not(.bp3-intent-primary):not(.bp3-intent-danger) {
+  background: var(--color-surface) !important;
+  background-image: none !important;
+  border: 1px solid var(--color-border) !important;
+  box-shadow: none !important;
+  color: var(--color-text) !important;
+}
+html[data-bioseeki-embedded][data-theme="dark"] .bp3-dialog .bp3-button:disabled {
+  background: var(--color-bg-subtle) !important;
+  color: var(--color-text-muted) !important;
+  opacity: 0.65;
+}
+html[data-bioseeki-embedded][data-theme="dark"] .bp3-input,
+html[data-bioseeki-embedded][data-theme="dark"] .bp3-dialog textarea,
+html[data-bioseeki-embedded][data-theme="dark"] .bp3-dialog select {
+  background: var(--color-surface) !important;
+  color: var(--color-text) !important;
+  border: 1px solid var(--color-border) !important;
+  box-shadow: none !important;
+}
+html[data-bioseeki-embedded][data-theme="dark"] .bp3-popover-arrow-fill {
+  fill: var(--color-surface-raised) !important;
+}
+html[data-bioseeki-embedded][data-theme="dark"] .bp3-button:not(.bp3-intent-primary):not(.bp3-intent-danger) {
+  background-image: none !important;
+  color: var(--color-text) !important;
+}
+[data-bioseeki-embedded] .ove-editor-host .veEditor.previewModeFullscreen {
+  background-color: var(--gc-canvas) !important;
+}
+[data-bioseeki-embedded] .ove-editor-host .reflex-layout > .reflex-splitter {
+  background-color: var(--gc-rule);
+  border-color: transparent;
+}
+[data-bioseeki-embedded] .ove-editor-host .reflex-layout > .reflex-splitter:is(:hover,.active) {
+  background-color: var(--gc-guide);
+}
+
+[data-bioseeki-embedded] .ove-editor-host .genecode-sequence-row {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  box-sizing: content-box;
+}
+/* Each virtualized SVG row paints a full-size rect behind the two strands. */
+[data-bioseeki-embedded] .ove-editor-host :is(.genecode-sequence-row-background, .genecode-sequence-forward-band, .genecode-sequence-reverse-band, .genecode-sequence-cutsite-label-badge) { fill: var(--gc-canvas); }
+[data-bioseeki-embedded] .ove-editor-host :is(.genecode-sequence-base-forward, .genecode-sequence-prime-label, .genecode-sequence-feature-label, .genecode-sequence-amino-acid, .genecode-sequence-label-cutsites) { fill: var(--color-text); }
+[data-bioseeki-embedded] .ove-editor-host :is(.genecode-sequence-amino-acid-index, .genecode-sequence-overflow-label) { fill: var(--color-text-secondary); }
+[data-bioseeki-embedded] .ove-editor-host .genecode-sequence-base-reverse {
+  fill: color-mix(in srgb, var(--color-text-secondary) 90%, var(--gc-canvas));
+}
+[data-bioseeki-embedded] .ove-editor-host .genecode-sequence-ruler-label {
+  fill: color-mix(in srgb, var(--color-text-secondary) 84%, var(--gc-canvas));
+}
+[data-bioseeki-embedded] .ove-editor-host .genecode-sequence-ruler > line { stroke: var(--gc-guide); }
+[data-bioseeki-embedded] .ove-editor-host :is(.genecode-sequence-primer-label, .genecode-sequence-label-primers) { fill: var(--gc-primer-ink); }
+[data-bioseeki-embedded] .ove-editor-host .genecode-sequence-primer-shape { fill: var(--gc-canvas); stroke: var(--gc-primer-ink); }
+[data-bioseeki-embedded] .genecode-sequence-hit-region:is(:hover,:focus-visible) .genecode-sequence-primer-shape { fill: color-mix(in srgb, var(--gc-primer-ink) 16%, var(--gc-canvas)); }
+[data-bioseeki-embedded] .ove-editor-host .genecode-sequence-overflow-control rect,
+[data-bioseeki-embedded] .genecode-sequence-label-group:is(:hover,:focus-visible) .genecode-sequence-cutsite-label-badge { fill: var(--color-bg-subtle); }
+[data-bioseeki-embedded] .ove-editor-host .genecode-sequence-selection-hit-region { fill: var(--color-accent); }
+[data-bioseeki-embedded] .ove-editor-host .genecode-sequence-scroll { scrollbar-color: var(--gc-guide) var(--gc-canvas); }
+
+/* Only style axes and external labels. The fills of annotated features and their
+   on-shape lettering are chosen together by the renderer. */
+[data-bioseeki-embedded] .workbench .veCircularView { --gc-map-leader: var(--gc-guide); }
+[data-bioseeki-embedded] .ove-editor-host :is(.veCircularViewTextWrapper, .veCircularViewMiddleOfVectorText, .veSequenceName) { color: var(--color-text); }
+[data-bioseeki-embedded] .ove-editor-host :is(.veAxisTick, .veAxisNumber rect, .veCutsite) { fill: var(--gc-guide); }
+[data-bioseeki-embedded] .ove-editor-host :is(.veRowViewAxis text, .veCutsiteLabel) { fill: var(--color-text-secondary); }
+/* The circular renderer sets these two presentation properties inline. */
+[data-bioseeki-embedded] .ove-editor-host .veAxisNumber text { fill: var(--color-text-secondary) !important; }
+[data-bioseeki-embedded] .ove-editor-host .veAxisLine { stroke: var(--gc-guide) !important; }
+[data-bioseeki-embedded] .ove-editor-host .topLevelLabelGroup > rect { fill: var(--color-surface-raised); stroke: var(--color-border); }
+[data-bioseeki-embedded] .veLinearView .veLabelLine { background: var(--gc-guide); }
+@media(max-width:460px) {
+  [data-bioseeki-embedded] .editor-start__actions { grid-template-columns:1fr; }
+  [data-bioseeki-embedded] .editor-start__action { min-width:0; }
+}
+
+/* Binding is a status. Keep the selection action visibly available in a narrow pane. */
+[data-bioseeki-embedded=true] .gc-host-toolbar button.gc-bind-document[data-bound=true] {
+  border-color: transparent; box-shadow: none; background: transparent; color: var(--color-text-muted);
+}
+[data-bioseeki-embedded=true] .gc-host-toolbar .gc-bind-document[data-bound=true] .gc-sync-dot {
+  background: var(--color-success, #598777);
+}
+[data-bioseeki-embedded=true] .gc-selection-actions button.gc-quote-selection:not(:disabled) {
+  color: var(--color-accent); border: 1px solid color-mix(in srgb, currentColor 38%, transparent);
+  background: color-mix(in srgb, var(--gc-canvas) 89%, currentColor); font-weight: 600;
+}
+[data-bioseeki-embedded=true] .gc-selection-actions button.gc-quote-selection:not(:disabled):hover {
+  background: color-mix(in srgb, var(--gc-canvas) 80%, currentColor);
+}
+
+/* Clean unified header for embedded / MCP App side panes. */
+[data-bioseeki-embedded=true] .workbench .main-area { container: gc-document-pane / inline-size; }
+[data-bioseeki-embedded=true] .workbench .workspace-document-header {
+  position: relative;
+  z-index: 40;
+  overflow: visible;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0;
+  padding: 0;
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+[data-bioseeki-embedded=true] .workbench .workspace-document-header .document-tabs {
+  flex: 0 1 auto;
+  min-width: 0;
+  min-height: 38px;
+  height: auto;
+  padding: 4px 6px 4px 4px;
+  background: transparent;
+  border-bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+[data-bioseeki-embedded=true] .workbench .workspace-document-header .document-tabs__list {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+[data-bioseeki-embedded=true] .workbench .workspace-document-header .document-tab {
+  height: 28px;
+  min-height: 28px;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 6px;
+  background: transparent;
+  border: 1px solid transparent;
+  overflow: visible;
+}
+[data-bioseeki-embedded=true] .workbench .workspace-document-header .document-tab--active {
+  background: var(--color-bg-subtle);
+  border-color: var(--color-border-subtle);
+}
+[data-bioseeki-embedded=true] .workbench .workspace-document-header .document-tab__select {
+  height: 28px;
+  min-height: 28px;
+  padding: 0 8px;
+  gap: 6px;
+  display: inline-flex;
+  align-items: center;
+  line-height: 1;
+}
+[data-bioseeki-embedded=true] .workbench .workspace-document-header .document-tab__select > svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+[data-bioseeki-embedded=true] .workbench .workspace-document-header .document-tab__close,
+[data-bioseeki-embedded=true] .workbench .workspace-document-header .document-tabs__new {
+  height: 28px;
+  min-height: 28px;
+  width: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+[data-bioseeki-embedded=true] .workbench .workspace-document-header .doc-toolbar-row {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 38px;
+  display: flex;
+  align-items: center;
+  overflow: visible;
+  background: transparent;
+  border: 0;
+}
+[data-bioseeki-embedded=true] .workbench .workspace-document-header .doc-toolbar {
+  width: 100%;
+  min-height: 38px;
+  padding: 4px 6px;
+  gap: 2px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  overflow: visible;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+[data-bioseeki-embedded=true] .workbench .workspace-document-header .doc-toolbar__btn {
+  height: 28px;
+  min-height: 28px;
+  padding: 0 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  background: transparent;
+}
+/* Keep both save actions accessible in a side pane without host shortcuts. */
+[data-bioseeki-embedded=true] .workbench .workspace-document-header .doc-toolbar__btn[aria-label="新建序列"],
+[data-bioseeki-embedded=true] .workbench .workspace-document-header .doc-toolbar__btn[aria-label="导入一个或多个 FASTA 记录"] {
+  display: none;
+}
+[data-bioseeki-embedded=true] .workbench .workspace-document-header .doc-toolbar__metadata {
+  display: none;
+}
+[data-bioseeki-embedded=true] .workbench .workspace-document-header .gc-mcp-actions {
+  min-height: 38px;
+  padding: 4px 8px 4px 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+[data-bioseeki-embedded=true] .workbench .workspace-document-header .gc-mcp-btn {
+  height: 28px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+.gc-mcp-split {
+  display: inline-flex;
+  align-items: center;
+}
+.gc-mcp-split .gc-mcp-btn:first-child:not(:last-child) {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+  border-right: 0;
+}
+.gc-mcp-btn--split-caret {
+  border-top-left-radius: 0 !important;
+  border-bottom-left-radius: 0 !important;
+  padding: 0 6px !important;
+  min-width: 24px;
+}
+.gc-ai-menu {
+  padding: 6px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  box-shadow: 0 14px 40px rgba(15, 23, 34, 0.2);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.gc-ai-menu__header {
+  padding: 5px 8px 6px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--color-text-muted);
+  border-bottom: 1px solid var(--color-border-subtle);
+  margin-bottom: 3px;
+}
+.gc-ai-menu__item {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  width: 100%;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.gc-ai-menu__item:hover {
+  background: var(--color-bg-subtle);
+}
+.gc-ai-menu__item svg {
+  margin-top: 2px;
+  color: var(--color-accent);
+  flex-shrink: 0;
+}
+.gc-ai-menu__item span {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.gc-ai-menu__item b {
+  font-size: 12.5px;
+  font-weight: 550;
+  color: var(--color-text);
+}
+.gc-ai-menu__item small {
+  font-size: 11px;
+  color: var(--color-text-muted);
+  line-height: 1.35;
+}
+[data-bioseeki-embedded=true] .workbench .gc-canvas-command-slot {
+  flex: 1 0 100%;
+  min-width: 0;
+  overflow: visible;
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-border-subtle);
+  padding: 4px 8px;
+}
+.gc-canvas-command-slot:empty { display: none; }
+[data-bioseeki-embedded=true] .workbench .gc-canvas-command-slot .ove-view-toolbar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  overflow: visible;
+  min-height: 30px;
+  height: auto;
+  padding: 0;
+  gap: 4px 8px;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+}
+[data-bioseeki-embedded=true] .workbench .gc-canvas-command-slot .ove-enzyme-menu__trigger,
+[data-bioseeki-embedded=true] .workbench .gc-canvas-command-slot .ove-translation-filter select,
+[data-bioseeki-embedded=true] .workbench .gc-canvas-command-slot .ove-sim-tools .ove-selection-action {
+  height: 28px;
+  min-height: 28px;
+}
+[data-bioseeki-embedded=true] .workbench .gc-canvas-command-slot .ove-translation-filter select {
+  width: auto;
+  min-width: 72px;
+  max-width: 102px;
+  padding: 0 18px 0 3px;
+}
+[data-bioseeki-embedded=true] .workbench .gc-canvas-command-slot .ove-sim-tools {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 2px;
+  border-left: 1px solid var(--color-border-subtle);
+  padding-left: 6px;
+}
+[data-bioseeki-embedded=true] .workbench .gc-canvas-command-slot .ove-sim-tools .ove-selection-action {
+  min-width: 0;
+  padding: 0 7px;
+}
+@container gc-document-pane (max-width: 740px) {
+  [data-bioseeki-embedded=true] .workbench .workspace-document-header .doc-toolbar {
+    padding: 4px 2px;
+    gap: 1px;
+  }
+  [data-bioseeki-embedded=true] .workbench .workspace-document-header .doc-toolbar__btn {
+    padding: 0 5px;
+    gap: 4px;
+  }
+  [data-bioseeki-embedded=true] .workbench .workspace-document-header .doc-toolbar__btn[aria-label^="撤销"] span,
+  [data-bioseeki-embedded=true] .workbench .workspace-document-header .doc-toolbar__btn[aria-label^="重做"] span {
+    display: none;
+  }
+  [data-bioseeki-embedded=true] .workbench .workspace-document-header .doc-toolbar__divider {
+    margin: 0 1px;
+  }
+  [data-bioseeki-embedded=true] .workbench .workspace-document-header .gc-mcp-actions {
+    padding: 4px 6px 4px 2px;
+  }
+  [data-bioseeki-embedded=true] .workbench .workspace-document-header .gc-mcp-btn {
+    padding: 0 7px;
+  }
+  [data-bioseeki-embedded=true] .workbench .gc-canvas-command-slot {
+    padding: 4px 6px;
+  }
+  [data-bioseeki-embedded=true] .workbench .gc-canvas-command-slot .ove-view-toolbar {
+    gap: 3px 4px;
+  }
+  [data-bioseeki-embedded=true] .workbench .gc-canvas-command-slot .ove-enzyme-menu__trigger {
+    padding: 0 5px;
+    gap: 4px;
+  }
+  [data-bioseeki-embedded=true] .workbench .gc-canvas-command-slot .ove-sim-tools .ove-selection-action {
+    padding: 0 5px;
+  }
+  [data-bioseeki-embedded=true] .workbench .gc-canvas-command-slot .ove-native-tools .bp3-button {
+    min-width: 26px;
+    padding: 4px;
+  }
+}
+[data-bioseeki-embedded=true] .workbench .gc-canvas-command-slot .ove-sim-tools .ove-sim-tools__clone {
+  background: var(--color-bg-subtle) !important;
+  border: 1px solid var(--color-border-subtle) !important;
+  color: var(--color-text) !important;
+  font-weight: 500;
+}
+[data-bioseeki-embedded=true] .workbench .gc-canvas-command-slot .ove-sim-tools .ove-sim-tools__clone:hover {
+  background: var(--color-border-subtle) !important;
+  border-color: var(--color-border) !important;
+  color: var(--color-text) !important;
+}
+[data-bioseeki-embedded=true] .workbench .gc-canvas-command-slot .ove-context-label {
+  display: none;
+}
+[data-bioseeki-embedded=true] .workbench .gc-canvas-command-slot .ove-native-tools {
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+[data-bioseeki-embedded=true] .workbench .gc-canvas-command-slot .ove-native-tools .veToolbar-outer {
+  min-height: 28px;
+}
+[data-bioseeki-embedded=true] .workbench .gc-canvas-command-slot .ove-native-tools .veToolbar {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  gap: 2px !important;
+}
+[data-bioseeki-embedded=true] .workbench .gc-canvas-command-slot .ove-native-tools .bp3-button {
+  min-width: 28px;
+  min-height: 28px;
+  height: 28px;
+  padding: 5px;
+}
+[data-bioseeki-embedded=true] .workbench .gc-canvas-command-slot .ove-selection-actions {
+  flex: 1 0 100%;
+  width: 100%;
+  min-height: 30px;
+  margin: 4px 0 0;
+  padding: 4px 0 0;
+  border: 0;
+  border-top: 1px solid var(--color-border-subtle);
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+[data-bioseeki-embedded=true] .workbench .gc-canvas-command-slot .ove-selection-actions .ove-selection-action {
+  height: 26px;
+  min-height: 26px;
+  padding: 0 7px;
+}
+[data-bioseeki-embedded=true] .workbench .ove-enzyme-menu__popover,
+[data-bioseeki-embedded=true] .workbench .sequence-tools__menu {
+  z-index: 2000;
+}
+[data-bioseeki-embedded=true] .workbench .gc-canvas-command-slot .sequence-views { align-self: center; min-height: 26px; }
+[data-bioseeki-embedded=true] .workbench .gc-canvas-command-slot :is(.doc-toolbar__btn, .veToolbar .bp3-button) {
+  height: 28px; min-height: 28px;
+}
+[data-bioseeki-embedded=true] .workbench .feature-overview {
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+[data-bioseeki-embedded=true] .workbench .patch-diff-track,
+[data-bioseeki-embedded=true] .workbench .ove-diff-track {
+  background: var(--color-surface);
+  border-color: var(--color-border-subtle);
+}
+[data-bioseeki-embedded=true] .workbench .ove-diff-track .ove-validation-track__track,
+[data-bioseeki-embedded=true] .workbench .ove-validation-track__track {
+  background: var(--color-bg-subtle);
+  border-color: var(--color-border-subtle);
+}

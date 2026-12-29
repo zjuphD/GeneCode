@@ -1,0 +1,37 @@
+/**
+ * Display-only Chinese names for document history entries (GeneCode 2026-10-22, F12).
+ *
+ * Stored labels are never rewritten: entries saved in earlier projects keep their English
+ * text on disk. The history panel and the undo/redo status line map the known English labels
+ * here, and unknown labels (for example an Agent proposal title) are shown as they are.
+ */
+
+const EXACT_LABELS = new Map<string, string>([
+  ["Edited sequence", "手动编辑序列"],
+  ["Applied Agent proposal", "已应用的补丁"],
+  ["Reverted Agent change", "撤销补丁的改动"],
+]);
+
+const ANNOTATION_VERBS = new Map<string, string>([
+  ["Added", "添加"],
+  ["Updated", "修改"],
+  ["Deleted", "删除"],
+]);
+
+export function displayHistoryLabel(label: string): string {
+  const exact = EXACT_LABELS.get(label);
+  if (exact !== undefined) return exact;
+
+  const restored = /^Restored (before|after) “([\s\S]*)”$/.exec(label);
+  if (restored) {
+    return `恢复为「${restored[2]}」之${restored[1] === "before" ? "前" : "后"}的版本`;
+  }
+
+  const annotation = /^(Added|Updated|Deleted) annotation “([\s\S]*)”$/.exec(label);
+  if (annotation) {
+    const verb = ANNOTATION_VERBS.get(annotation[1] ?? "") ?? "";
+    return `${verb}注释「${annotation[2] ?? ""}」`;
+  }
+
+  return label;
+}
