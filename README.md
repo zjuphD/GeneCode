@@ -53,6 +53,10 @@ The commands below are for maintainers and manual configuration. Skip them if yo
 
 Download the [Windows supplement](https://github.com/zjuphD/GeneCode/releases/download/mcp-v0.2.6/GeneCode-MCP-0.2.6-WorkBuddy-Windows.zip) and verify its SHA-256 against the release asset digest. From the extracted folder, preview with `py -3.12 -I -X utf8 install_workbuddy.py`, then append `--install` to apply. Run `Start-WorkBuddy-GeneCode.cmd`, restart WorkBuddy and review the local `genecode` connector before trusting it. After signing in to Windows again, use the installed copy under `%USERPROFILE%\.local\share\genecode\workbuddy-windows-0.2.6`. The launcher adds no login item. [Windows desktop test results](docs/windows-desktop.zh-CN.md)
 
+SHA-256 for `GeneCode-MCP-0.2.6-WorkBuddy-Windows.zip`
+
+`269b49308441d03dad698f6f120a4665e2fde31904ee0d2ae3f791bbfdd52e09`
+
 ### WorkBuddy Desktop on macOS
 
 After installing GeneCode in a stable Python 3.11+ environment, run the following command to configure WorkBuddy alone. Use the same project and private state directory as the other clients for shared selections.
