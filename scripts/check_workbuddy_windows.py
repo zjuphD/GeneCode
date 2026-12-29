@@ -57,9 +57,25 @@ def test_service(launcher, env):
                 raise TimeoutError("The test service did not stop.")
 
 
+@contextmanager
+def isolated_profile():
+    tmp = tempfile.TemporaryDirectory(prefix="gc-wb-")
+    try:
+        yield Path(tmp.name)
+    finally:
+        # Even after the job exits, Windows may briefly lock a mapped SQLite file.
+        for attempt in range(51):
+            try:
+                tmp.cleanup()
+                break
+            except PermissionError as exc:
+                if exc.winerror not in (5, 32) or attempt == 50:
+                    raise
+                time.sleep(0.1)
+
+
 def check(archive):
-    with tempfile.TemporaryDirectory(prefix="gc-wb-") as folder:
-        tmp = Path(folder)
+    with isolated_profile() as tmp:
         home = tmp / "新用户 (QA)!"
         wb = home / "custom WorkBuddy"
         wb.mkdir(parents=True)
@@ -92,7 +108,9 @@ def check(archive):
         assert not base.exists() and not project.exists() and json.loads(config.read_text()) == existing
         setup("--install")
         backup, = state.glob("config-backup-*")
-        saved = json.loads((backup / "restore.json").read_text(encoding="utf-8"))[str(config)]
+        # The installer expands 8.3 names such as RUNNER~1 in the Windows temp path.
+        manifest = json.loads((backup / "restore.json").read_text(encoding="utf-8"))
+        saved = manifest[str(config.resolve())]
         assert json.loads((backup / saved).read_text(encoding="utf-8")) == existing
         before = config.read_bytes()
         setup("--install")
@@ -154,7 +172,7 @@ def check(archive):
                        selection={"start": 35, "end": 49})["reference"]
             assert ref["length"] == 14 and not ref["stale"]
             assert tool("genecode_read_state", reference_id=ref["referenceId"])["reference"] == ref
-        print("PASS Windows supplement: ZIP, preview, install twice, backups, .cmd, loopback auth, UI and 14 bp.")
+    print("PASS Windows supplement: ZIP, preview, install twice, backups, .cmd, loopback auth, UI and 14 bp.")
 
 
 if __name__ == "__main__":

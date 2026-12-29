@@ -94,7 +94,7 @@ jobs:
           python -I scripts/package_workbuddy_windows.py "$kit"
           python -I scripts/check_workbuddy_windows.py dist/GeneCode-MCP-0.2.6-WorkBuddy-Windows.zip
       - name: Stage the verified add-on for this release only
-        if: runner.os == 'Windows' && github.event_name == 'push' && github.repository == 'zjuphD/GeneCode' && github.event.before == '34902f856b5c0da5d3cc618b7247e42822c5d72f'
+        if: runner.os == 'Windows' && github.event_name == 'push' && github.repository == 'zjuphD/GeneCode' && github.event.before == 'f1279ea8445ce6b8535722417a1d99c7c7354f32'
         uses: actions/upload-artifact@v4
         with:
           name: workbuddy-026
@@ -102,7 +102,7 @@ jobs:
           if-no-files-found: error
           retention-days: 1
   publish-workbuddy-026:
-    if: github.event_name == 'push' && github.repository == 'zjuphD/GeneCode' && github.ref == 'refs/heads/main' && github.event.before == '34902f856b5c0da5d3cc618b7247e42822c5d72f'
+    if: github.event_name == 'push' && github.repository == 'zjuphD/GeneCode' && github.ref == 'refs/heads/main' && github.event.before == 'f1279ea8445ce6b8535722417a1d99c7c7354f32'
     needs: [test, install]
     runs-on: ubuntu-latest
     timeout-minutes: 5
