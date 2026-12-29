@@ -4,6 +4,19 @@
 
 [下载统一安装包](https://github.com/zjuphD/GeneCode/releases/download/mcp-v0.2.8/GeneCode-MCP-0.2.8-install.zip) · [安装提示词](INSTALL-PROMPT.txt) · [安装与撤销](docs/install.md) · [三端实测记录](docs/windows-desktop.zh-CN.md) · [客户端说明](docs/interop.zh-CN.md) · [English](#install-with-your-agent) · [BioSeeki](https://github.com/zjuphD/BioSeeki)
 
+## WorkBuddy 演示
+
+[下载演示视频（36 秒，1080p）](https://github.com/zjuphD/GeneCode/releases/download/mcp-v0.2.8/GeneCode-WorkBuddy-720.mp4) · [查看图谱特写](assets/demo/GeneCode-WorkBuddy-720-map.png) · [跳到安装步骤](#复制给本机-agent-安装)
+
+<a href="https://github.com/zjuphD/GeneCode/releases/download/mcp-v0.2.8/GeneCode-WorkBuddy-720.mp4">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="assets/demo/GeneCode-WorkBuddy-720-cover.png">
+    <img src="assets/demo/GeneCode-WorkBuddy-720.gif" width="928" alt="WorkBuddy 右栏打开 GeneCode，选区进入左侧草稿，环形图谱标出第 720 位和正反向引物">
+  </picture>
+</a>
+
+视频用虚构文档 Demo-01 展示点突变引物设计。对话、确定性引擎的计算过程和图谱上的引物标注均为动画示意。
+
 ## 复制给本机 Agent 安装
 
 在想要接入的桌面客户端里发送下面这段话。三个客户端共用一个 ZIP，安装器自动识别系统和当前客户端，每次只配置一个。首次安装需要联网和 Python 3.11+，无需编译前端。也可以让 uv 提供 Python。
@@ -33,6 +46,8 @@ GeneCode 由 [@zjuphD](https://github.com/zjuphD) 维护，也内置于 [BioSeek
 ## Install with your agent
 
 GeneCode brings a sequence editor into your conversation. Open a panel, attach an explicit selection to the draft, review edits and save a copy. The native panel depends on your host. Use a local agent with permission to run commands on your machine.
+
+[Download the WorkBuddy demo (36 seconds, 1080p)](https://github.com/zjuphD/GeneCode/releases/download/mcp-v0.2.8/GeneCode-WorkBuddy-720.mp4) · [View the annotated map](assets/demo/GeneCode-WorkBuddy-720-map.png). The demo uses a fictional document. The conversation, calculation and primer annotations are illustrative.
 
 ```text
 Install GeneCode for the current desktop client. Get the single *-install.zip and SHA256SUMS from https://github.com/zjuphD/GeneCode/releases/latest, verify the ZIP and read INSTALL.md.
