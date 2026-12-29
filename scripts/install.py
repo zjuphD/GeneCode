@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import os
+import platform
 from pathlib import Path
 import shutil
 import subprocess
@@ -44,58 +45,173 @@ def prepare(runtime: Path, wheel: Path, digest: str) -> Path:
     return python
 
 
+# The bootstrapper runs before installing any dependencies. Keep detection local and read-only.
+CLIENTS = {"codex": "CODEX_HOME", "deepseek": "DSH_HOME", "workbuddy": "WORKBUDDY_HOME"}
+SYSTEMS = {"darwin": "macOS", "linux": "Linux", "win32": "Windows"}
+NAMES = {"codex": "Codex", "deepseek": "DeepSeek Harness", "workbuddy": "WorkBuddy"}
+SESSION = {
+    "codex": ("CODEX_THREAD_ID", "CODEX_SESSION_ID", "CODEX_APP_RUNTIME_CLI_PATH"),
+    "deepseek": ("DSH_SESSION_ID", "DSH_THREAD_ID", "DSH_TASK_ID"),
+    "workbuddy": ("WORKBUDDY_SESSION_ID", "WORKBUDDY_TASK_ID", "WORKBUDDY_THREAD_ID"),
+}
+
+
+def client_home(name):
+    key = CLIENTS[name]
+    return Path(os.environ.get(key) or Path.home() / ("." + key[:-5].lower())).expanduser()
+
+
+def host_program(command):
+    # Match only executable names or app bundles, never substrings in command arguments.
+    path = command.strip().lower().replace("\\", "/")
+    exe = path.rsplit("/", 1)[-1].removesuffix(".exe")
+    for key, name in NAMES.items():
+        if exe == name.lower() or "/" + name.lower() + ".app/contents/" in path:
+            return key
+    return {"dsh": "deepseek", "deepseek-harness": "deepseek"}.get(exe)
+
+
+def parent_client():
+    """Find the nearest supported host of this installer, ignoring unrelated running apps."""
+    pid = os.getppid()
+    try:
+        if sys.platform == "win32":
+            # Query just our parent chain. Never read command lines or other processes' environments.
+            ps = Path(os.environ["SystemRoot"]) / "System32/WindowsPowerShell/v1.0/powershell.exe"
+            script = ("$n=" + str(pid) + ";for($i=0;$i -lt 10 -and $n -gt 0;$i++){"
+                      "$p=Get-CimInstance Win32_Process -Filter ('ProcessId='+$n) -ErrorAction Stop;"
+                      "if(!$p){break};$p.Name;$n=$p.ParentProcessId}")
+            names = subprocess.check_output([ps, "-NoProfile", "-NonInteractive", "-Command", script],
+                                            timeout=5, stderr=subprocess.DEVNULL, text=True, errors="replace")
+            for name in names.splitlines():
+                if client := host_program(name):
+                    return client
+        else:
+            for _ in range(10):
+                if pid < 2:
+                    break
+                row = subprocess.check_output(["/bin/ps", "-p", str(pid), "-o", "ppid=,comm="],
+                                              timeout=1, stderr=subprocess.DEVNULL, text=True, errors="replace")
+                parent, program = row.strip().split(None, 1)
+                if client := host_program(program):
+                    return client
+                pid = int(parent)
+    except (KeyError, OSError, subprocess.SubprocessError, ValueError):
+        pass  # A sandbox may not allow reading the caller's process name.
+    return None
+
+
+def installed(name):
+    home = client_home(name)
+    if home.is_dir() or os.environ.get(CLIENTS[name]):
+        return True
+    label = NAMES[name]
+    if sys.platform == "darwin":
+        return any((d / (label + ".app")).is_dir() for d in
+                   (Path("/Applications"), Path.home() / "Applications"))
+    if sys.platform == "win32":
+        for key, child in (("APPDATA", ""), ("LOCALAPPDATA", "Programs"), ("ProgramFiles", "")):
+            if os.environ.get(key) and (Path(os.environ[key]) / child / label).is_dir():
+                return True
+    if sys.platform == "linux":
+        return any((d / (label.lower().replace(" ", "-") + ".desktop")).is_file() for d in
+                   (Path.home() / ".local/share/applications", Path("/usr/share/applications")))
+    return False
+
+
+def detect_client():
+    sessions = [c for c, markers in SESSION.items() if any(os.environ.get(k) for k in markers)]
+    if len(sessions) == 1:
+        return sessions[0], "current session"
+    host = parent_client()
+    if host and (not sessions or host in sessions):
+        return host, "calling application"
+    found = sessions or [c for c in CLIENTS if installed(c)]
+    if len(found) == 1:
+        return found[0], "detected profile or app"
+    reason = ("Multiple clients detected: " + ", ".join(found)) if found else "No supported client detected"
+    raise ValueError(reason + ". No changes made. Select one with --client codex, --client deepseek or --client workbuddy.")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--client", choices=["codex", "deepseek", "workbuddy"], required=True)
+    parser.add_argument("--client", choices=["auto", *CLIENTS, "dsh"], default="auto", type=str.lower,
+                        help="Default: detect this session, its parent app or the only installed client.")
     parser.add_argument("--project", type=Path, default=Path.home() / "Projects" / "GeneCode")
-    # Older Windows prompts may still include the opt-in flag. It no longer gates installation.
     parser.add_argument("--experimental-windows", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--install", action="store_true", help="Apply the plan. Without this flag nothing is written.")
     opt = parser.parse_args()
-    if sys.platform not in ("darwin", "linux", "win32") or (opt.client == "workbuddy" and sys.platform != "darwin"):
-        parser.error("Choose macOS, Linux or native Windows. The WorkBuddy login service requires macOS.")
-    if opt.experimental_windows and sys.platform != "win32":
-        parser.error("For Windows, use native Windows Python outside WSL.")
-    if sys.version_info < (3, 9):
+    if sys.platform not in SYSTEMS:
+        parser.error("Use macOS, Linux or native Windows Python.")
+    if (opt.experimental_windows and sys.platform != "win32") or (
+        sys.platform == "linux" and ("microsoft" in platform.release().lower() or os.environ.get("WSL_INTEROP"))
+    ):
+        parser.error("For Windows desktop clients run native Windows Python outside WSL.")
+    if sys.version_info < (3, 9) or (sys.platform == "win32" and sys.version_info < (3, 11)):
         parser.error("Run with Python 3.11+ or use uv with Python 3.12.")
+    client = "deepseek" if opt.client == "dsh" else opt.client
+    reason = "explicit --client"
+    if client == "auto":
+        try:
+            client, reason = detect_client()
+        except ValueError as exc:
+            parser.error(str(exc))
+    if client == "workbuddy" and sys.platform == "linux":
+        parser.error("WorkBuddy requires Windows or macOS. No changes made.")
     root = Path(__file__).resolve().parent
     wheels = list(root.glob("genecode_mcp-*-py3-none-any.whl"))
     if len(wheels) != 1:
         parser.error("Run this script inside the unpacked GeneCode install ZIP with its single wheel.")
     wheel = wheels[0]
     digest = hashlib.sha256(wheel.read_bytes()).hexdigest()
-    if (root / "SHA256SUMS").read_text().splitlines().count(f"{digest}  {wheel.name}") != 1:
-        parser.error("Incorrect wheel checksum. Download a fresh kit from the official release.")
+    checks = (root / "SHA256SUMS").read_text(encoding="utf-8").splitlines()
+    for item in (wheel, root / "install.py", root / "INSTALL.md", root / "INSTALL-PROMPT.txt"):
+        if item.is_symlink() or not item.is_file() or checks.count(
+                f"{hashlib.sha256(item.read_bytes()).hexdigest()}  {item.name}") != 1:
+            parser.error(f"Incorrect checksum for {item.name}. Download a fresh kit from the official release.")
     version = wheel.name.split("-")[1]
     home = Path.home()
     base = home / ".local" / "share" / "genecode"
     project = opt.project.expanduser().resolve()
     data = base / "paired"
     runtime = base / "runtimes" / version
-    if project == home.resolve() or project.parent == project or base.resolve().is_relative_to(project) or project.is_relative_to(base.resolve()):
-        parser.error("Choose a dedicated project directory separate from the private installation.")
+    profile = client_home(client).resolve()
+    private = [base.resolve(), *(client_home(name).resolve() for name in CLIENTS)]
+    if project == home.resolve() or project.parent == project or any(
+            d.is_relative_to(project) or project.is_relative_to(d) for d in private):
+        parser.error("Choose a dedicated project directory separate from private data and client settings.")
     if project.exists() and not project.is_dir():
         parser.error("Project is not a directory.")
-    client = opt.client
     if client == "codex":
-        target = Path(os.environ.get("CODEX_HOME") or home / ".codex") / "config.toml"
+        target = profile / "config.toml"
         command = ["genecode_mcp.pair", "--client", "codex", "--codex-app"]
     elif client == "deepseek":
-        target = Path(os.environ.get("DSH_HOME") or home / ".dsh") / "profiles/desktop/cordis.patch.yml"
+        target = profile / "profiles/desktop/cordis.patch.yml"
         command = ["genecode_mcp.pair", "--client", "deepseek"]
     else:
-        target = Path(os.environ.get("WORKBUDDY_HOME") or home / ".workbuddy") / "mcp.json"
+        target = profile / "mcp.json"
         command = ["genecode_mcp.workbuddy_macos"]
-        print("WorkBuddy also adds a local skill and an authenticated macOS login service.")
-    print(f"GeneCode {version} / {client}\nClient settings {target}\nProject {project}\nPrivate data {data}\nRuntime {runtime}", flush=True)
+    print(f"GeneCode {version} / {SYSTEMS[sys.platform]} / {NAMES[client]} ({reason})\n"
+          f"Client settings {target}\nProject {project}\nPrivate data {data}\nRuntime {runtime}", flush=True)
+    if client == "workbuddy":
+        if sys.platform == "win32":
+            launcher = base / f"workbuddy-windows-{version}" / "Start-WorkBuddy-GeneCode.cmd"
+            print(f"Authenticated local service. Windows launcher: {launcher}\nNo login item is added.", flush=True)
+        else:
+            print("WorkBuddy adds a local skill and an authenticated macOS login service.", flush=True)
     if not opt.install:
         print("Preview only. Add --install to create a private environment, install Python dependencies and configure this client.")
         return
     os.umask(0o077)
     python = prepare(runtime, wheel, digest)
-    run(python, "-I", "-m", "genecode_mcp.doctor", client, version, timeout=60)
-    run(python, "-I", "-m", *command, "--project", project, "--data-dir", data, "--install")
-    print(f"Configured {client}. Restart it, approve access if prompted and check the right panel in a new chat.")
+    module = [python, "-I", "-X", "utf8", "-m"]
+    run(*module, "genecode_mcp.doctor", client, version, timeout=60)
+    if client == "workbuddy" and sys.platform == "win32":
+        run(*module, "genecode_mcp.workbuddy_windows", "--configure", project, profile)
+    else:
+        run(*module, *command, "--project", project, "--data-dir", data, "--install",
+            env={**os.environ, CLIENTS[client]: str(profile)})
+    print(f"Configured {NAMES[client]}. Restart it, approve access if prompted and check the right panel in a new chat.")
 
 
 if __name__ == "__main__":

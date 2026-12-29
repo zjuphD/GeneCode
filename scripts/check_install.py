@@ -22,13 +22,13 @@ def main(archive: Path, checksum: Path | None = None) -> None:
         home = tmp / "new user"
         home.mkdir()
         env = {k: v for k, v in os.environ.items()
-               if not k.startswith(("GENECODE_", "PRIMER_")) and k not in
+               if not k.startswith(("GENECODE_", "PRIMER_", "WORKBUDDY_", "DSH_", "CODEX_")) and k not in
                ("CODEX_HOME", "DSH_HOME", "WORKBUDDY_HOME", "VIRTUAL_ENV", "PYTHONPATH", "GH_TOKEN", "GITHUB_TOKEN")}
         env.update(HOME=str(home), USERPROFILE=str(home))
-        expected = {"install.py", "INSTALL.md", "SHA256SUMS"}
+        expected = {"install.py", "INSTALL.md", "INSTALL-PROMPT.txt", "SHA256SUMS"}
         with zipfile.ZipFile(archive) as z:
             members = z.namelist()
-            assert len(members) == 4 and all(
+            assert len(members) == 5 and all(
                 len(p.split("/")) == 2 and p.split("/")[0].startswith("GeneCode-MCP-")
                 and "\\" not in p and ":" not in p and Path(p).name not in (".", "..") for p in members)
             assert expected < {Path(p).name for p in members}
@@ -39,42 +39,58 @@ def main(archive: Path, checksum: Path | None = None) -> None:
             if file.name != "SHA256SUMS":
                 assert f"{hashlib.sha256(file.read_bytes()).hexdigest()}  {file.name}" in sums
 
-        def run(client, *, apply=False, failure=False):
-            args = [sys.executable, "-I", "install.py", "--client", client]
+        prompt = (kit / "INSTALL-PROMPT.txt").read_bytes()
+        assert prompt in (kit / "INSTALL.md").read_bytes()
+        if checksum:
+            assert prompt == (checksum.parent / "INSTALL-PROMPT.txt").read_bytes()
+
+        def run(client, *, apply=False, failure=False, session=None):
+            args = [sys.executable, "-I", "-X", "utf8", "install.py"]
+            if client:
+                args.extend(["--client", client])
+            context = env.copy()
+            if session:
+                context[session + "_SESSION_ID"] = "installer-test"
             if apply:
                 args.append("--install")
-            result = subprocess.run(args, cwd=kit, env=env, timeout=300)
+            result = subprocess.run(args, cwd=kit, env=context, timeout=300)
             assert (result.returncode != 0) == failure, (args, result.returncode)
 
         codex = home / ".codex" / "config.toml"
         dsh = home / ".dsh" / "profiles" / "desktop" / "cordis.patch.yml"
         state = home / ".local" / "share" / "genecode" / "paired"
         run("codex")
-        if sys.platform != "darwin":
-            run("workbuddy", apply=True, failure=True)
+        if sys.platform == "linux":
+            run(None, session="WORKBUDDY", apply=True, failure=True)
+        else:
+            run(None, session="WORKBUDDY")
+        # Tampered files must fail before creating a runtime or a client profile.
+        (kit / "INSTALL-PROMPT.txt").write_bytes(prompt + b"changed")
+        run(None, session="CODEX", apply=True, failure=True)
+        (kit / "INSTALL-PROMPT.txt").write_bytes(prompt)
         assert not any(home.iterdir()), "Preview wrote into the empty profile"
         codex.parent.mkdir()
         old = '[mcp_servers.other]\ncommand = "keep-this"\n'
         codex.write_text(old, encoding="utf-8")
-        run("codex", apply=True)
+        run(None, session="CODEX", apply=True)
         tbl = tomllib.loads(codex.read_text(encoding="utf-8"))["mcp_servers"]
         assert tbl["other"]["command"] == "keep-this"
         entry = tbl["genecode"]
         assert "--codex-app" in entry["args"] and Path(entry["command"]).is_file()
         assert not (codex.parent / "hooks.json").exists() and not (home / ".dsh").exists()
         backup, = state.glob("config-backup-*")
-        saved = json.loads((backup / "restore.json").read_text(encoding="utf-8"))[str(codex)]
+        saved = json.loads((backup / "restore.json").read_text(encoding="utf-8"))[str(codex.resolve())]
         assert (backup / saved).read_text(encoding="utf-8") == old
         before = codex.read_bytes()
         run("codex", apply=True)
         assert before == codex.read_bytes() and len(list(state.glob("config-backup-*"))) == 1
         run("deepseek")
         assert not dsh.exists()
-        run("deepseek", apply=True)
+        run(None, session="DSH", apply=True)
         harness = dsh.read_text(encoding="utf-8")
         assert harness.count("id: mcp-genecode") == harness.count("id: genecode-panel") == 1
         assert "genecode-selection" not in harness and not (dsh.parent.parent / "headless").exists()
-        run("deepseek", apply=True)
+        run("dsh", session="CODEX", apply=True)
         assert harness == dsh.read_text(encoding="utf-8") and before == codex.read_bytes()
         assert len(list(state.glob("config-backup-*"))) == 2
         if sys.platform == "darwin":
@@ -83,7 +99,7 @@ def main(archive: Path, checksum: Path | None = None) -> None:
             wheel, = kit.glob("genecode_mcp-*.whl")
             subprocess.run([entry["command"], "-I", "-m", "genecode_mcp.doctor", "workbuddy",
                             wheel.name.split("-")[1]], check=True, env=env, cwd=kit, timeout=60)
-        print("PASS: ZIP, previews, backups, isolated profiles, repeat installs and MCP resources. No desktop GUI.")
+        print("PASS: unified ZIP, auto detection, explicit overrides, checksums, backups, repeat installs and MCP resources. No desktop GUI.")
 
 
 if __name__ == "__main__":

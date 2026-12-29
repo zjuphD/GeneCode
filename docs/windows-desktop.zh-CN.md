@@ -1,54 +1,18 @@
-# GeneCode MCP 0.2.6 · WorkBuddy Windows 补充包与三端实测
+# Windows 桌面接入和实测记录
 
-[下载 Windows 补充包](https://github.com/zjuphD/GeneCode/releases/download/mcp-v0.2.6/GeneCode-MCP-0.2.6-WorkBuddy-Windows.zip) · [原始发布页](https://github.com/zjuphD/GeneCode/releases/tag/mcp-v0.2.6) · [Codex 和 DeepSeek Harness 安装](https://github.com/zjuphD/GeneCode/blob/mcp-v0.2.6/docs/install.md#windows)
+Codex、DeepSeek Harness 和 WorkBuddy 均使用[统一安装包](install.md#windows)。先运行 `py -3 -I -X utf8 install.py`，核对自动识别的系统和客户端后再追加 `--install`。如果电脑里有多个客户端且无法识别当前会话，可加 `--client workbuddy` 指定目标。
 
-在 Windows 上安装 WorkBuddy 连接器，只需下载这个补充包。它沿用原版 0.2.6 的 Python wheel 和运行环境准备代码，内含编辑器、启动脚本和本文档。原版安装包、标签和原有 SHA256SUMS 保持不变。原版的 `install.py --client workbuddy` 只适用于 macOS。
+## WorkBuddy 本地服务
 
-## 安装 WorkBuddy 连接器
+首次安装时，安装器将配置当前用户的 `mcp.json`，保留其他连接器和自定义技能，自动启动需要鉴权的本机服务。服务仅监听 `127.0.0.1`。安装器尊重 `WORKBUDDY_HOME`，默认目录是 `%USERPROFILE%\.workbuddy`。不会添加登录启动项或自动信任连接器。
 
-1. 使用原生 Windows Python 3.11 或更新版本，推荐 3.12。首次安装需联网下载 Python 依赖。无需管理员权限或 Node.js。
-2. 在 PowerShell 中运行以下命令。脚本会下载到新目录，对照 GitHub 发布附件的 SHA-256 校验 ZIP，再核对包内文件并预览。已有下载时，也可以先用 `Get-FileHash` 对照发布页显示的该补充包摘要，再解压。
+重启 WorkBuddy，在「专家·技能·连接器 → 连接器 → 自定义连接器」核对 GeneCode 的地址和端口，再决定是否信任。发起新对话，要求在右栏打开 GeneCode。点「引用选区」后核对左侧草稿，发送需要另行点击。
 
-~~~powershell
-$ErrorActionPreference = 'Stop'
-$name = 'GeneCode-MCP-0.2.6-WorkBuddy-Windows'
-$dir = New-Item -ItemType Directory -Path (Join-Path $env:TEMP ([guid]::NewGuid().ToString()))
-Set-Location $dir.FullName
-$release = Invoke-RestMethod 'https://api.github.com/repos/zjuphD/GeneCode/releases/tags/mcp-v0.2.6'
-$asset = $release.assets | Where-Object name -eq "$name.zip"
-Invoke-WebRequest "https://github.com/zjuphD/GeneCode/releases/download/mcp-v0.2.6/$name.zip" -OutFile "$name.zip" -UseBasicParsing
-if ($asset.digest -ne ('sha256:' + (Get-FileHash "$name.zip" -Algorithm SHA256).Hash)) { throw 'ZIP checksum mismatch' }
-Expand-Archive -LiteralPath "$name.zip" -DestinationPath .
-Set-Location $name
-Get-Content SHA256SUMS | ForEach-Object {
-    $hash, $file = $_ -split '  ', 2
-    if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -ne $hash) { throw "Incorrect file $file" }
-}
-py -3.12 -I -X utf8 install_workbuddy.py
-if ($LASTEXITCODE -ne 0) { throw 'Preview failed' }
-~~~
+重新登录 Windows 后，双击 `%USERPROFILE%\.local\share\genecode\workbuddy-windows-0.2.7\Start-WorkBuddy-GeneCode.cmd`。升级后请使用新版启动器。端口被占用时不会启动第二份服务。请先核对连接器，勿结束来源不明的进程。保留其他客户端使用的运行环境和项目，撤销方式见[安装指南](install.md)。
 
-3. 核对路径后，在解压目录执行下列命令。若之前给 Codex 或 Harness 指定过项目，预览和安装时都追加相同的 `--project "D:\Projects\GeneCode"`，替换为自己的路径。默认项目为 `%USERPROFILE%\Projects\GeneCode`。不要把用户主目录或私有状态目录作为项目。
+## 历史 Windows 三端桌面实测
 
-~~~powershell
-py -3.12 -I -X utf8 install_workbuddy.py --install
-if ($LASTEXITCODE -ne 0) { throw 'Install failed' }
-.\Start-WorkBuddy-GeneCode.cmd
-~~~
-
-4. 完全退出并重新打开 WorkBuddy。在「专家·技能·连接器 → 连接器 → 自定义连接器」检查 `genecode`。确认地址为启动器显示的 `127.0.0.1` 端口后，由本人决定是否信任并启用。绿色状态和 20 项工具表示管理页已连接，其中 13 项仅供编辑器使用。
-5. 在新任务里说「调用 genecode_open 在右栏打开 GeneCode」。进入「序列」视图，拖选一段并点「引用选区」。在左侧核对范围和长度。引用操作会保留草稿，发送需要另行点击。可用无敏感信息的测试文档提问「请按附件编号读取选区，返回范围和长度」。
-
-## 启动、排查与撤销
-
-- 安装只配置 WorkBuddy。它尊重 `WORKBUDDY_HOME`，默认写入 `%USERPROFILE%\.workbuddy\mcp.json`，并在缺少同名技能时安装 `skills\genecode\SKILL.md`。安装器会备份连接器变更并保留其他服务。它不会自动信任服务、修改系统防火墙或添加登录启动项。
-- 启动脚本在后台启动带认证的本机 HTTP 服务。安装完成后可以移除解压目录。每次重新登录 Windows 后，双击 `%USERPROFILE%\.local\share\genecode\workbuddy-windows-0.2.6\Start-WorkBuddy-GeneCode.cmd`，再打开 WorkBuddy。端口占用时不会启动第二份服务。先检查管理页，切勿结束来源不明的进程。
-- 私有工作区、备份和服务日志位于 `%USERPROFILE%\.local\share\genecode\paired`。不要分享该目录、令牌或客户端配置。已有手动配对且仍指向其他私有目录时，保留原启动方式，先核对项目与状态路径，避免覆盖现有连接。
-- 撤销时退出 WorkBuddy，注销 Windows 可停止这次登录启动的服务。根据安装日志中备份目录的 `restore.json`，只撤销本次新增的连接器和技能。移除专用的 `workbuddy-windows-0.2.6` 启动目录即可。保留其他客户端使用的运行环境、项目、数据库和备份。
-
-## Windows 三端桌面实测
-
-2026 年 12 月 29 日在 Windows 上用 120 个 N 的占位文档测试。桌面对话使用 [Windows 修复提交 bafba4f](https://github.com/zjuphD/GeneCode/commit/bafba4fbc2ab0e43f3cfbd6f41f06f6397ef4a12)，早于正式标签 0.2.6。下表记录真实客户端的表现。另行验证的补充包使用正式 0.2.6 wheel，安装自检只检查服务和资源，无法确认桌面输入框的显示。
+2026 年 12 月 29 日在 Windows 上用 120 个 N 的占位文档测试。桌面对话使用 [Windows 修复提交 bafba4f](https://github.com/zjuphD/GeneCode/commit/bafba4fbc2ab0e43f3cfbd6f41f06f6397ef4a12)，早于正式标签 0.2.6。下表记录真实客户端的表现。这份记录早于 0.2.7 统一安装器。安装自检仅检查服务和资源，不能确认桌面输入框的显示。
 
 | 客户端 | 实际观察 | 发送和读取 |
 | --- | --- | --- |

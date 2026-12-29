@@ -1,6 +1,6 @@
 # 在 Codex、DeepSeek Harness 和 WorkBuddy 右栏打开 GeneCode 并引用选区
 
-首次使用推荐[单客户端安装包](install.md)。下方源码方式会同时为 Codex 和 DeepSeek Harness 配置共享项目和自动引用钩子。
+首次使用推荐[统一安装包](install.md)。下方源码方式会同时为 Codex 和 DeepSeek Harness 配置共享项目和自动引用钩子。
 
 ## Codex 和 DeepSeek Harness 从源码联合配置
 
@@ -20,7 +20,7 @@ uv pip install -e ".[dev]"
 
 ## WorkBuddy
 
-Windows 使用[单独的补充包和启动脚本](windows-desktop.zh-CN.md)。首次安装后，先运行启动脚本，再重启 WorkBuddy 并检查自定义连接器。启动器只监听带认证的本机回环地址。登录 Windows 后需要手动重启服务。
+Windows 和 macOS 使用[统一安装包](install.md)。Windows 上首次安装自动启动本机服务，重启 WorkBuddy 后检查自定义连接器。启动器只监听带认证的本机回环地址。登录 Windows 后需要手动重启服务。
 
 在 macOS 上安装同一个 Python 包后，单独运行下面的命令。若已配对其它客户端，请使用它们的项目目录和私有数据目录。只接入 WorkBuddy 时可跳过前面的 Codex 和 Harness 配对命令。
 

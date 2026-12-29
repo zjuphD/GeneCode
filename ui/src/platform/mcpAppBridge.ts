@@ -944,7 +944,7 @@ export function ensureMcpAppConnected(): Promise<App | null> {
 
   setState({ connecting: true, error: null });
   connectPromise = (async () => {
-    const app = new App({ name: "GeneCode", version: "0.2.6" }, {});
+    const app = new App({ name: "GeneCode", version: "0.2.7" }, {});
     // Register ALL handlers BEFORE connect() so initial tool input/result is never missed.
     app.ontoolinput = () => {
       // Tool execution started; keep current UI responsive

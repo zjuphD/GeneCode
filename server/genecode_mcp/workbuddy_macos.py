@@ -8,6 +8,7 @@ import plistlib
 import re
 import socket
 import subprocess
+import tempfile
 import sys
 import time
 import urllib.error
@@ -69,6 +70,48 @@ def check_service(port: int, data: Path) -> None:
     raise RuntimeError("The GeneCode service did not start with authentication. Check launchctl and the port.")
 
 
+def managed_upgrade(old: str, new: str) -> bool:
+    """Only replace a previous versioned interpreter in an otherwise identical login item."""
+    try:
+        previous, desired = plistlib.loads(old.encode()), plistlib.loads(new.encode())
+        before = Path(previous["ProgramArguments"][0])
+        after = Path(desired["ProgramArguments"][0])
+        runtimes = Path.home() / ".local/share/genecode/runtimes"
+        for exe in (before, after):
+            if (exe.parents[2] != runtimes or exe.parts[-2:] != ("bin", "python")
+                    or not re.fullmatch(r"[0-9]+[.][0-9]+[.][0-9]+", exe.parents[1].name)):
+                return False
+        previous["ProgramArguments"][0] = str(after)
+        return previous == desired
+    except (IndexError, KeyError, TypeError, ValueError, plistlib.InvalidFileException):
+        return False
+
+
+def reload_login_item(path, previous, new, domain, active, port, data):
+    """Keep a backup and restore the prior managed service if the replacement fails."""
+    target = f"{domain}/{LABEL}"
+    backup = Path(tempfile.mkdtemp(prefix="login-backup-", dir=data)) / path.name
+    _write(backup, previous)
+    print("Login item backup", backup)
+    if path.is_symlink() or path.read_text() != previous:
+        raise RuntimeError("The login service was edited during installation.")
+    if active:
+        subprocess.run(["/bin/launchctl", "bootout", target], check=True)
+    loaded = False
+    try:
+        _write(path, new)
+        subprocess.run(["/bin/launchctl", "bootstrap", domain, str(path)], check=True)
+        loaded = True
+        check_service(port, data)
+    except BaseException:
+        if loaded:
+            subprocess.run(["/bin/launchctl", "bootout", target], check=False)
+        _write(path, previous)
+        if active:
+            subprocess.run(["/bin/launchctl", "bootstrap", domain, str(path)], check=True)
+        raise
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--project", type=Path, required=True)
@@ -83,7 +126,11 @@ def main() -> None:
     path = Path.home() / "Library" / "LaunchAgents" / (LABEL + ".plist")
     port = select_port(home, args.port)
     plist = plistlib.dumps(launch_config(project, data, port)).decode("utf-8")
-    if path.is_symlink() or (path.exists() and path.read_text() != plist):
+    if path.is_symlink():
+        parser.error("Refusing to replace a linked login item.")
+    previous = path.read_text() if path.exists() else None
+    upgrading = previous is not None and previous != plist
+    if upgrading and not managed_upgrade(previous, plist):
         parser.error(f"A different login item exists. Review before replacing {path}.")
     domain = f"gui/{os.getuid()}"
     target = f"{domain}/{LABEL}"
@@ -99,11 +146,14 @@ def main() -> None:
             workbuddy=home, workbuddy_only=True, workbuddy_port=port)
     if not args.install:
         return
-    if not path.exists():
-        _write(path, plist)
-    if not active:
-        subprocess.run(["/bin/launchctl", "bootstrap", domain, str(path)], check=True)
-    check_service(port, data)
+    if upgrading:
+        reload_login_item(path, previous, plist, domain, active, port, data)
+    else:
+        if not path.exists():
+            _write(path, plist)
+        if not active:
+            subprocess.run(["/bin/launchctl", "bootstrap", domain, str(path)], check=True)
+        check_service(port, data)
     print("GeneCode loopback service is ready. Check genecode in WorkBuddy's custom connectors.")
 
 
