@@ -50,31 +50,31 @@ def test_workbuddy_pairing_is_independent_and_private(tmp_path):
     wb.mkdir()
     config = wb / "mcp.json"
     existing = {"mcpServers": {"other": {"type": "stdio", "command": "other"}}, "unrelated": {"one": 1}}
-    config.write_text(json.dumps(existing))
+    config.write_text(json.dumps(existing), encoding="utf-8")
     def setup(apply=True, port=None):
         return install(proj, data, codex, dsh, apply=apply, workbuddy=wb,
                        workbuddy_only=True, workbuddy_port=port)
     assert not setup(False, 45638) and not data.exists()
     backup = setup()
-    manifest = json.loads((backup / "restore.json").read_text())
-    assert json.loads((backup / manifest[str(config)]).read_text()) == existing
+    manifest = json.loads((backup / "restore.json").read_text(encoding="utf-8"))
+    assert json.loads((backup / manifest[str(config)]).read_text(encoding="utf-8")) == existing
     skill = wb / "skills" / "genecode" / "SKILL.md"
-    assert "mcp__genecode__genecode_open" in skill.read_text()
-    skill.write_text("keep custom settings")
-    service = json.loads(config.read_text())["mcpServers"]["genecode"]
+    assert "mcp__genecode__genecode_open" in skill.read_text(encoding="utf-8")
+    skill.write_text("keep custom settings", encoding="utf-8")
+    service = json.loads(config.read_text(encoding="utf-8"))["mcpServers"]["genecode"]
     assert service["command"] == sys.executable and service["args"][-2:] == ["--panel", "workbuddy"]
     assert "--open-browser" not in service["args"] and "--companion-ui" not in service["args"]
     assert setup() is None
     assert setup(port=45638)
     token_path = data / WORKBUDDY_TOKEN
     token = load_http_token(token_path)
-    merged = json.loads(config.read_text())
+    merged = json.loads(config.read_text(encoding="utf-8"))
     http = merged["mcpServers"].pop("genecode")
     assert merged == existing and http["url"] == "http://127.0.0.1:45638/mcp"
     assert http["headers"]["Authorization"] == "Bearer " + token
     assert "command" not in http and "args" not in http
     assert setup(port=45638) is None
-    assert skill.read_text() == "keep custom settings"
+    assert skill.read_text(encoding="utf-8") == "keep custom settings"
     assert not codex.exists() and not dsh.exists()
     if sys.platform != "win32":
         assert config.stat().st_mode & 0o777 == 0o600
@@ -86,11 +86,11 @@ def test_workbuddy_pairing_is_independent_and_private(tmp_path):
 def test_workbuddy_does_not_replace_unrelated_service(tmp_path):
     config = tmp_path / "mcp.json"
     original = '{"mcpServers":{"genecode":{"type":"http","url":"https://example.org"}}}'
-    config.write_text(original)
+    config.write_text(original, encoding="utf-8")
     with pytest.raises(ValueError, match="already named"):
         install(tmp_path / "project", tmp_path / "state", tmp_path / "a", tmp_path / "b",
                 workbuddy=tmp_path, workbuddy_only=True, apply=True, workbuddy_port=34799)
-    assert config.read_text() == original and not (tmp_path / "state").exists()
+    assert config.read_text(encoding="utf-8") == original and not (tmp_path / "state").exists()
     for flag in ("--open-browser", "--companion-ui"):
         with pytest.raises(SystemExit):
             main(["--panel", "workbuddy", flag])
@@ -128,7 +128,7 @@ def test_local_workbuddy_http_requires_auth_and_keeps_state(tmp_path):
         port = sock.getsockname()[1]
     install(project, data, tmp_path / "a", tmp_path / "b", apply=True,
             workbuddy=wb, workbuddy_only=True, workbuddy_port=port)
-    headers = json.loads((wb / "mcp.json").read_text())["mcpServers"]["genecode"]["headers"]
+    headers = json.loads((wb / "mcp.json").read_text(encoding="utf-8"))["mcpServers"]["genecode"]["headers"]
     from genecode_mcp.workbuddy_macos import launch_config
 
     def rpc(method, params, auth=True):

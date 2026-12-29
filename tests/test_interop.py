@@ -142,7 +142,7 @@ def test_command_receipt_and_unknown_tab(tmp_path):
     assert one.get_document().doc_id == a.doc_id
 
 
-def test_no_credential_or_implicit_clipboard(tmp_path):
+def test_no_credential_or_implicit_clipboard(tmp_path, assert_private_launcher):
     mcp, store = create_server(
         trusted_roots=[tmp_path], data_dir=tmp_path / "state", companion_ui=True, auto_open_browser=False
     )
@@ -151,7 +151,7 @@ def test_no_credential_or_implicit_clipboard(tmp_path):
         result = asyncio.run(mcp.call_tool("genecode_open", {"sequence": DOC["sequence"]}))
         assert ui.token not in str(result)
         assert result.structured_content["document"] is None
-        assert ui.launch_path.stat().st_mode & 0o777 == 0o600
+        assert_private_launcher(ui.launch_path)
         assert "clipboard" not in _host_shell_html("fixture")
         assert "ui/message" not in _host_shell_html("fixture")
     finally:
@@ -162,20 +162,20 @@ def test_no_credential_or_implicit_clipboard(tmp_path):
 def test_installer_is_scoped_and_repeatable(tmp_path):
     codex, dsh = tmp_path / "codex", tmp_path / "dsh"
     codex.mkdir()
-    (codex / "config.toml").write_text('[features]\nhooks=true\n[mcp_servers.other]\ncommand="abc"\n')
-    (codex / "hooks.json").write_text('{"hooks":{"Stop":[{"hooks":[]}]}}')
+    (codex / "config.toml").write_text('[features]\nhooks=true\n[mcp_servers.other]\ncommand="abc"\n', encoding="utf-8")
+    (codex / "hooks.json").write_text('{"hooks":{"Stop":[{"hooks":[]}]}}', encoding="utf-8")
     args = (tmp_path / "My Project", tmp_path / "data", codex, dsh)
     assert install(*args, apply=False) is None and not dsh.exists()
     backup = install(*args, apply=True)
     assert (backup / "restore.json").exists()
     assert install(*args, apply=True) is None
-    obj = tomllib.loads((codex / "config.toml").read_text())
+    obj = tomllib.loads((codex / "config.toml").read_text(encoding="utf-8"))
     assert obj["mcp_servers"]["other"]["command"] == "abc"
     assert len(obj["mcp_servers"]["genecode"]["enabled_tools"]) == 7
-    hooks = json.loads((codex / "hooks.json").read_text())["hooks"]
+    hooks = json.loads((codex / "hooks.json").read_text(encoding="utf-8"))["hooks"]
     assert "Stop" in hooks and len(hooks["UserPromptSubmit"]) == 1
     for profile in ("desktop", "headless"):
-        text = (dsh / "profiles" / profile / "cordis.patch.yml").read_text()
+        text = (dsh / "profiles" / profile / "cordis.patch.yml").read_text(encoding="utf-8")
         assert text.count("serverName: genecode") == 1 and "deepseek.mjs" in text
 
 

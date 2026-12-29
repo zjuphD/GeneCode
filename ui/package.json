@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -p tsconfig.app.json --noEmit && vite build",
-    "build:mcp-app": "tsc -p tsconfig.app.json --noEmit && vite build --mode mcp-app && mv ../server/genecode_mcp/ui_dist/index.html ../server/genecode_mcp/ui_dist/app.html",
+    "build:mcp-app": "tsc -p tsconfig.app.json --noEmit && vite build --mode mcp-app && node -e \"require('node:fs').renameSync('../server/genecode_mcp/ui_dist/index.html', '../server/genecode_mcp/ui_dist/app.html')\"",
     "preview": "vite preview",
     "typecheck": "tsc -p tsconfig.app.json --noEmit",
     "lint": "eslint src/",

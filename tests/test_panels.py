@@ -17,7 +17,7 @@ from genecode_mcp.pair import END, install
 
 
 @pytest.mark.parametrize("host", ["codex", "deepseek"])
-def test_open_and_focus_inside_host(tmp_path, host, monkeypatch):
+def test_open_and_focus_inside_host(tmp_path, host, monkeypatch, assert_private_launcher):
     monkeypatch.setenv("GENECODE_OPEN_BROWSER", "1")
     mcp, store = create_server(
         trusted_roots=[tmp_path], data_dir=tmp_path / "state", shared=True, panel=host
@@ -42,8 +42,8 @@ def test_open_and_focus_inside_host(tmp_path, host, monkeypatch):
             assert not ui.launch_path.exists()
             return
         path = Path(panel["launcherPath"])
-        assert path.stat().st_mode & 0o777 == 0o600
-        base, token = path.read_text().strip().split("/panel#t=")
+        assert_private_launcher(path)
+        base, token = path.read_text(encoding="ascii").strip().split("/panel#t=")
         assert token == ui.token
         with urllib.request.urlopen(base + "/panel") as page:
             assert page.headers["X-Frame-Options"] == "DENY"
@@ -58,6 +58,29 @@ def test_open_and_focus_inside_host(tmp_path, host, monkeypatch):
             assert b"<!doctype html>" in page.read(100).lower()
     finally:
         ui.stop()
+    assert not ui.launch_path.exists()
+
+
+def test_launcher_collision_preserves_existing_file_and_allows_retry(tmp_path, assert_private_launcher):
+    _, store = create_server(trusted_roots=[tmp_path], data_dir=tmp_path / "state", companion_ui=True)
+    ui = store.companion_server
+    original = ui.launch_path
+    original.write_text("keep", encoding="ascii")
+    if sys.platform == "win32":
+        import pywintypes
+        collision = pywintypes.error
+    else:
+        collision = FileExistsError
+    try:
+        with pytest.raises(collision):
+            ui.start()
+        assert original.read_text(encoding="ascii") == "keep"
+        ui.launch_path = original.with_name("retry.url")
+        ui.start()
+        assert_private_launcher(ui.launch_path)
+    finally:
+        ui.stop()
+    assert original.read_text(encoding="ascii") == "keep"
     assert not ui.launch_path.exists()
 
 
@@ -101,20 +124,20 @@ def test_single_client_install_is_isolated_and_idempotent(tmp_path, client):
     target = config if client == "codex" else desktop
     target.parent.mkdir(parents=True)
     old = '[mcp_servers.other]\ncommand = "other"\n' if client == "codex" else '# unchanged\n[]\n'
-    target.write_text(old)
+    target.write_text(old, encoding="utf-8")
     assert install(*args, apply=False, **opts) is None
-    assert target.read_text() == old and not args[1].exists()
+    assert target.read_text(encoding="utf-8") == old and not args[1].exists()
     backup = install(*args, apply=True, **opts)
-    assert (backup / "0").read_text() == old
+    assert (backup / "0").read_text(encoding="utf-8") == old
     assert install(*args, apply=True, **opts) is None
     if client == "codex":
         assert not dsh.exists() and not (codex / "hooks.json").exists()
-        settings = tomllib.loads(config.read_text())["mcp_servers"]
+        settings = tomllib.loads(config.read_text(encoding="utf-8"))["mcp_servers"]
         assert settings["other"] == {"command": "other"}
         assert "--codex-app" in settings["genecode"]["args"]
     else:
         assert not codex.exists() and not (dsh / "profiles" / "headless").exists()
-        text = desktop.read_text()
+        text = desktop.read_text(encoding="utf-8")
         assert "# unchanged" in text and text.count("id: genecode-panel") == 1
         assert text.count("id: mcp-genecode") == 1 and "genecode-selection" not in text
 
@@ -123,28 +146,32 @@ def test_single_client_does_not_take_over_an_unrelated_connector(tmp_path):
     codex = tmp_path / "codex"
     codex.mkdir()
     original = '[mcp_servers.genecode]\ncommand = "another-tool"\n'
-    (codex / "config.toml").write_text(original)
+    (codex / "config.toml").write_text(original, encoding="utf-8")
     with pytest.raises(ValueError, match="different Codex service"):
         install(tmp_path / "project", tmp_path / "state", codex, tmp_path / "dsh",
                 apply=True, client="codex", codex_app=True)
-    assert (codex / "config.toml").read_text() == original
+    assert (codex / "config.toml").read_text(encoding="utf-8") == original
 
 
 def test_pair_survives_harness_profile_rewrite(tmp_path):
     codex, dsh = tmp_path / "codex", tmp_path / "dsh"
-    args = tmp_path / "project", tmp_path / "data", codex, dsh
+    args = tmp_path / "项目 A", tmp_path / "data", codex, dsh
     install(*args, apply=True)
-    config = tomllib.loads((codex / "config.toml").read_text())["mcp_servers"]["genecode"]
+    config = tomllib.loads((codex / "config.toml").read_text(encoding="utf-8"))["mcp_servers"]["genecode"]
     assert config["args"][-2:] == ["--panel", "codex"] and "--open-browser" not in config["args"]
     desktop = dsh / "profiles/desktop/cordis.patch.yml"
-    headless = (dsh / "profiles/headless/cordis.patch.yml").read_text()
+    headless = (dsh / "profiles/headless/cordis.patch.yml").read_text(encoding="utf-8")
     assert "id: genecode-panel" not in headless and "--open-browser" not in headless
-    text = desktop.read_text()
-    assert 'dsh_panel/index.js' in text and '"--panel", "deepseek"' in text and "--open-browser" not in text
+    text = desktop.read_text(encoding="utf-8")
+    panel = text.split("id: genecode-panel\n", 1)[1]
+    module = Path(json.loads(panel.split("name: ", 1)[1].splitlines()[0]))
+    assert module.parts[-2:] == ("dsh_panel", "index.js") and module.is_file()
+    assert '"--panel", "deepseek"' in text and "--open-browser" not in text
+    assert json.dumps(str(args[0].resolve()), ensure_ascii=False) in text
     welcome = "- id: ui-settings-general\n  config:\n    welcomeNoticeVersion: 'v1'\n"
-    desktop.write_text(text.replace(END, welcome + END))
+    desktop.write_text(text.replace(END, welcome + END), encoding="utf-8")
     install(*args, apply=True)
-    updated = desktop.read_text()
+    updated = desktop.read_text(encoding="utf-8")
     assert welcome in updated and updated.count("id: genecode-panel") == 1
     assert install(*args, apply=True) is None
 
@@ -206,17 +233,17 @@ def test_codex_app_pairing_is_scoped_and_reversible(tmp_path):
     codex, dsh = tmp_path / "codex", tmp_path / "dsh"
     args = tmp_path / "project", tmp_path / "state", codex, dsh
     install(*args, apply=True)
-    original = (codex / "config.toml").read_text()
+    original = (codex / "config.toml").read_text(encoding="utf-8")
     desktop = dsh / "profiles" / "desktop" / "cordis.patch.yml"
-    original_desktop = desktop.read_text()
+    original_desktop = desktop.read_text(encoding="utf-8")
     assert install(*args, apply=True, codex_app=True)
-    cfg = tomllib.loads((codex / "config.toml").read_text())["mcp_servers"]["genecode"]
+    cfg = tomllib.loads((codex / "config.toml").read_text(encoding="utf-8"))["mcp_servers"]["genecode"]
     assert "--codex-app" in cfg["args"] and "--open-browser" not in cfg["args"]
     assert set(cfg["enabled_tools"]) == set(TOOLS) | _ALLOWED_APP_TOOLS
     assert not install(*args, apply=True, codex_app=True)
-    assert desktop.read_text() == original_desktop
+    assert desktop.read_text(encoding="utf-8") == original_desktop
     assert install(*args, apply=True)
-    assert (codex / "config.toml").read_text() == original
+    assert (codex / "config.toml").read_text(encoding="utf-8") == original
     for options in (["--codex-app"], ["--panel", "deepseek", "--codex-app"]):
         with pytest.raises(SystemExit):
             main(options)

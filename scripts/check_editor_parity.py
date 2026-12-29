@@ -4,6 +4,7 @@ import json
 import subprocess
 import sys
 import tempfile
+from contextlib import ExitStack
 from pathlib import Path
 
 from genecode_mcp.store import (
@@ -85,8 +86,8 @@ for name, f, ops in [
     )
     data.append(dict(name=name, document=doc, patch=patch))
 ts = """
-import {parseAndValidatePatch} from './src/agent/patchEngine'
-import {fingerprintDocument} from './src/agent/fingerprint'
+import {parseAndValidatePatch} from '../src/agent/patchEngine'
+import {fingerprintDocument} from '../src/agent/fingerprint'
 const cases = DATA
 console.log(JSON.stringify(cases.map(({document,patch})=>{
   const v=parseAndValidatePatch(patch,document)
@@ -94,12 +95,13 @@ console.log(JSON.stringify(cases.map(({document,patch})=>{
   return r.ok?{ok:true,features:r.document.features,hash:fingerprintDocument(r.document)}:{ok:false,errors:r.errors}
 })))
 """
-with tempfile.NamedTemporaryFile(suffix=".ts", dir=ui, mode="w") as fh:
-    fh.write(ts.replace("DATA", json.dumps(data)))
-    fh.flush()
+with tempfile.TemporaryDirectory(dir=ui) as case_dir:
+    # Close the file before launching Node. Windows cannot execute the POSIX .bin shim.
+    script = Path(case_dir) / "parity.ts"
+    script.write_text(ts.replace("DATA", json.dumps(data)), encoding="utf-8")
     js = json.loads(
         subprocess.check_output(
-            [str(ui / "node_modules/.bin/vite-node"), fh.name], cwd=ui, text=True
+            ["node", "node_modules/vite-node/vite-node.mjs", str(script)], cwd=ui, encoding="utf-8"
         ).splitlines()[-1]
     )
 results = {}
@@ -123,8 +125,10 @@ for c, v in zip(data, js, strict=True):
         if v["ok"]
         else None,
     }
-with tempfile.TemporaryDirectory() as tmp:
+with ExitStack() as cleanup:
+    tmp = cleanup.enter_context(tempfile.TemporaryDirectory())
     store = GeneCodeStore(trusted_roots=[tmp], data_dir=Path(tmp))
+    cleanup.callback(store.journal.close)  # Release SQLite before deleting its directory.
     rec = store.create_or_activate_document(sample(seg))
     store.sync_from_ui(rec.doc_id, selection={"start": 4, "end": 6})
     results["join_gap"] = {

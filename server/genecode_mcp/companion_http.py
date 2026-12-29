@@ -15,6 +15,7 @@ import threading
 import time
 import urllib.parse
 import webbrowser
+from contextlib import closing
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Callable
@@ -325,6 +326,39 @@ def _execute_app_tool(store: GeneCodeStore, name: str, args: dict[str, Any]) -> 
         return _err(str(exc), {"ok": False, "error": str(exc)})
 
 
+def _open_launcher(path: str, flags: int) -> int:
+    """Create the file containing the local bearer URL with private access from the start."""
+    if os.name != "nt":
+        return os.open(path, flags, 0o600)
+
+    import msvcrt
+    import win32api
+    import win32con
+    import win32file
+    import win32security
+
+    with closing(win32security.OpenProcessToken(win32api.GetCurrentProcess(), win32con.TOKEN_QUERY)) as token:
+        user, _ = win32security.GetTokenInformation(token, win32security.TokenUser)
+        sid = win32security.ConvertSidToStringSid(user)
+    # Protect the DACL against inheritance and grant access only to the current user.
+    attributes = win32security.SECURITY_ATTRIBUTES()
+    attributes.bInheritHandle = False
+    attributes.SECURITY_DESCRIPTOR = win32security.ConvertStringSecurityDescriptorToSecurityDescriptor(
+        f"D:P(A;;FA;;;{sid})", win32security.SDDL_REVISION_1
+    )
+    handle = win32file.CreateFile(
+        path, win32file.GENERIC_WRITE, 0, attributes, win32file.CREATE_NEW, win32file.FILE_ATTRIBUTE_NORMAL, None
+    )
+    try:
+        fd = msvcrt.open_osfhandle(int(handle), os.O_WRONLY | os.O_BINARY | os.O_NOINHERIT)
+    except BaseException:
+        handle.Close()
+        os.unlink(path)
+        raise
+    handle.Detach()  # The file descriptor now owns the handle.
+    return fd
+
+
 class CompanionUiServer:
     """Thread-safe localhost-only companion UI server sharing a GeneCodeStore."""
 
@@ -462,11 +496,20 @@ class CompanionUiServer:
             httpd = ThreadingHTTPServer((self._host, self._port), Handler)
             httpd.daemon_threads = True
             self._httpd = httpd
-            self._last_client_seen = time.monotonic() if self._panel else 0.0
-            self._thread = threading.Thread(target=httpd.serve_forever, name="genecode-companion-ui", daemon=True)
-            self._thread.start()
-            with os.fdopen(os.open(self.launch_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as f:
-                f.write(self.url + "\n")
+            created = False
+            try:
+                with open(self.launch_path, "x", encoding="ascii", opener=_open_launcher) as f:
+                    created = True
+                    f.write(self.url + "\n")
+                self._last_client_seen = time.monotonic() if self._panel else 0.0
+                self._thread = threading.Thread(target=httpd.serve_forever, name="genecode-companion-ui", daemon=True)
+                self._thread.start()
+            except BaseException:
+                httpd.server_close()
+                self._httpd = self._thread = None
+                if created:
+                    self.launch_path.unlink(missing_ok=True)
+                raise
             return self.url
 
     def ensure_opened(self) -> str:
