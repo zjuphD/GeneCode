@@ -653,7 +653,10 @@ function App() {
   }, [project, workspace]);
 
   const handleOpenProjectFile = useCallback(async () => {
-    const selected = await openProjectFile();
+    const selected = await openProjectFile().catch((error: unknown) => {
+      workspace.setStatus(error instanceof Error ? error.message : tr("打开工作区失败"), "error");
+      return null;
+    });
     if (!selected) return;
     const hasUnsavedTabs = workspace.isDirty || project.projects.some((entry) => entry.id !== project.activeId && entry.isDirty);
     if (hasUnsavedTabs) {

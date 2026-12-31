@@ -3,46 +3,16 @@
  * React components only deal with text and paths; platform details stay here.
  */
 
-function browserFileInput(): Promise<{ path: string | null; contents: string } | null> {
-  return new Promise((resolve) => {
-    const input = document.createElement("input");
-    input.type = "file";
-    input.accept = ".genecode.json,.json,application/json";
-    let settled = false;
-
-    const finish = (result: { path: string | null; contents: string } | null) => {
-      if (settled) return;
-      settled = true;
-      window.removeEventListener("focus", handleWindowFocus);
-      resolve(result);
-    };
-    const handleWindowFocus = () => {
-      window.setTimeout(() => {
-        if (!input.files?.length) finish(null);
-      }, 350);
-    };
-    input.addEventListener("change", () => {
-      const file = input.files?.[0];
-      if (!file) {
-        finish(null);
-        return;
-      }
-      void file.text().then(
-        (contents) => finish({ path: null, contents }),
-        () => finish(null),
-      );
-    });
-    window.addEventListener("focus", handleWindowFocus, { once: false });
-    input.click();
-  });
-}
+import { pickBrowserFile } from "./browserFilePicker";
 
 /** Open a GeneCode project bundle and return its contents. */
 export async function openProjectFile(): Promise<{
   path: string | null;
   contents: string;
 } | null> {
-  return browserFileInput();
+  const file = await pickBrowserFile(".genecode.json,.json,application/json");
+  if (!file) return null;
+  return { path: null, contents: await file.text() };
 }
 
 function ensureProjectExtension(name: string): string {

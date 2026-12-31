@@ -189,7 +189,7 @@ export function OpenFileDialog({
             type="text"
             value={filter}
             onChange={(event) => setFilter(event.target.value)}
-            placeholder={tr("筛选 .gb / .gbk / .fa / .fasta 文件或文件夹…")}
+            placeholder={tr("筛选 .dna / .gb / .gbk / .fa / .fasta 文件或文件夹…")}
           />
         </label>
 
@@ -204,7 +204,7 @@ export function OpenFileDialog({
             <div className="open-file-dialog__empty">{tr("正在读取目录…")}</div>
           ) : visibleEntries.length === 0 ? (
             <div className="open-file-dialog__empty">
-              {filter ? tr("没有匹配的文件或文件夹") : tr("当前目录下没有支持的序列文件（.gb / .gbk / .fa / .fasta）")}
+              {filter ? tr("没有匹配的文件或文件夹") : tr("当前目录下没有支持的序列文件（.dna / .gb / .gbk / .fa / .fasta）")}
             </div>
           ) : (
             visibleEntries.map((entry) => (

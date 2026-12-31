@@ -41,6 +41,8 @@
 
 默认项目目录是 `~/Projects/GeneCode`，多个已配置的客户端会共享同一份本地文档状态。发送对话前请核对引用，模型服务可能收到引用内容。
 
+**打开 SnapGene 文件（源码修复）**　在右栏选择「打开序列文件」，从项目列表选取 `.dna`，也可以点「从本机上传」。在 Codex 中，给出项目目录内的文件路径即可打开。原文件按只读方式导入，修改后用「另存为」保存副本。已发布的 0.3.0 尚不支持按路径读取 `.dna`，可先从本机上传，或在 SnapGene 中导出 GenBank（`.gb`）再打开。请勿直接改后缀。
+
 **修改与保存**　在「特征」里编辑注释，点「保存更改」更新当前文档。助手提出的修改需要先核对预览，并点「应用为新版本」。点顶部「保存」写入文件，或选「另存为」保留原件。建议用 GenBank（`.gb`）保存注释。
 
 GeneCode 由 [@zjuphD](https://github.com/zjuphD) 维护，也内置于 [BioSeeki 科研工作台](https://bioseeki.com)。查找独立桌面版源码请看[旧版快照](https://github.com/zjuphD/GeneCode/tree/47ccf469b44f939242592aae2544d2eb45eea4dd)。
@@ -75,6 +77,8 @@ Do not use admin permissions or upload project files. Report the self-test and b
 Codex Desktop and DeepSeek Harness support Windows, macOS and Linux. WorkBuddy supports Windows and macOS. All use the same ZIP and the same entry point. Use Python 3.11+ to run `python -I install.py` for a preview, then `python -I install.py --install`. The installer detects the session, calling app or a single client profile. Resolve ambiguity with `--client codex`, `--client deepseek` or `--client workbuddy`. Existing settings are backed up before editing. There is no new prompt hook for Codex or Harness.
 
 WorkBuddy runs an authenticated local service. The installer starts the connector and registers it at sign-in for the current user on Windows and macOS. On Windows, use `--no-autostart` with `--install` to opt out or remove the managed shortcut. Restart WorkBuddy and review the connector before trusting it. [Desktop verification notes](docs/windows-desktop.zh-CN.md)
+
+**SnapGene import in this checkout** — Open a `.dna` file from the panel's project list, upload it locally, or pass a trusted project path to `genecode_open`. Use Save As to keep the original binary intact. The published 0.3.0 installer lacks path support for `.dna`. With that build, upload locally or export a GenBank file in SnapGene first.
 
 ## Advanced setup from source
 
@@ -210,7 +214,7 @@ With 0.2.4, a synthetic annotation was renamed, saved and reopened in the Codex 
 
 | Visibility | Tool | Purpose |
 | --- | --- | --- |
-| Model + UI (`aux_pane`) | `genecode_open` | Open GeneCode side pane (active doc, file path, raw GenBank/FASTA, inline sequence, or bundled pUC19 demo) |
+| Model + UI (`aux_pane`) | `genecode_open` | Open GeneCode side pane (active doc, GenBank/FASTA/SnapGene path, raw GenBank/FASTA, inline sequence, or bundled pUC19 demo) |
 | Model | `genecode_read_state` | Read a frozen quote by ID, live `baseHash`, annotations, command receipts and slices. Coordinates use 0-based half-open intervals |
 | Model + UI | `genecode_propose_patch` | Independently validate a `SequencePatch` and push diff preview to the side pane for human confirmation |
 | Model + UI | `genecode_view` | Switch view (`map`/`sequence`/`both`), focus `[start, end)`, toggle translation frame, or annotate a primer |

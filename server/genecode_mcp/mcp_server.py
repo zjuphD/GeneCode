@@ -262,7 +262,8 @@ def create_server(
         description=(
             "Open the GeneCode interactive plasmid/sequence editor in the side pane. "
             "All arguments are optional: calling with {} opens the active document (or loads the bundled pUC19 demo plasmid). "
-            "Provide `path` to open a GenBank/FASTA file from trusted roots, `raw_text` to parse GenBank/FASTA text, "
+            "Provide `path` to open a GenBank, FASTA or SnapGene (.dna) file from trusted roots, "
+            "`raw_text` to parse GenBank/FASTA text, "
             "or `sequence` (+ optional `name`, `circular`, `features`) to load a construct directly."
         ),
         meta=(CODEX_PANE_META if codex_app else WORKBUDDY_PANE_META if workbuddy
@@ -887,7 +888,7 @@ def create_server(
 
     @mcp.tool(
         name="app_open_file",
-        description="App-only: open a local sequence file from trusted roots into the editor.",
+        description="App-only: open a local GenBank, FASTA or SnapGene (.dna) file from trusted roots into the editor.",
         meta=APP_ONLY_META,
         structured_output=False,
     )

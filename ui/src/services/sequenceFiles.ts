@@ -5,6 +5,7 @@
 
 import { tr } from "../i18n/messages";
 import { detectRuntime } from "../platform/runtime";
+import { pickBrowserFile } from "./browserFilePicker";
 import {
   chooseServerSavePath,
   chooseServerSequencePath,
@@ -25,40 +26,11 @@ const BROWSER_SEQUENCE_ACCEPT = [
 
 const browserFiles = new Map<string, File>();
 
-function chooseBrowserSequenceFile(): Promise<string | null> {
-  return new Promise((resolve) => {
-    const input = document.createElement("input");
-    input.type = "file";
-    input.accept = BROWSER_SEQUENCE_ACCEPT;
-    input.style.display = "none";
-    document.body.appendChild(input);
-
-    let settled = false;
-    const finish = (path: string | null) => {
-      if (settled) return;
-      settled = true;
-      window.removeEventListener("focus", handleWindowFocus);
-      input.remove();
-      resolve(path);
-    };
-    const handleWindowFocus = () => {
-      window.setTimeout(() => {
-        if (!input.files?.length) finish(null);
-      }, 350);
-    };
-
-    input.addEventListener("change", () => {
-      const file = input.files?.[0];
-      if (!file) {
-        finish(null);
-        return;
-      }
-      browserFiles.set(file.name, file);
-      finish(file.name);
-    });
-    window.addEventListener("focus", handleWindowFocus);
-    input.click();
-  });
+async function chooseBrowserSequenceFile(): Promise<string | null> {
+  const file = await pickBrowserFile(BROWSER_SEQUENCE_ACCEPT);
+  if (!file) return null;
+  browserFiles.set(file.name, file);
+  return file.name;
 }
 
 function downloadBrowserFile(

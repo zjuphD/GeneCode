@@ -18,6 +18,7 @@ from .config import DATA_DIR
 from .run_journal import RunJournal
 from .schemas import ApiError
 from .schemas import SequenceDocument as BioSequenceDocument
+from .snapgene import parse_snapgene
 from .verify import (
     SEQUENCE_BOUNDARY,
     canonical_document_dict,
@@ -29,7 +30,8 @@ from .verify import (
 )
 from .workspace import SharedWorkspace
 
-SUPPORTED_SEQUENCE_EXTS = {".gb", ".gbk", ".genbank", ".fasta", ".fa", ".fna", ".fas", ".seq", ".txt"}
+TEXT_SEQUENCE_EXTS = {".gb", ".gbk", ".genbank", ".fasta", ".fa", ".fna", ".fas", ".seq", ".txt"}
+SUPPORTED_SEQUENCE_EXTS = TEXT_SEQUENCE_EXTS | {".dna"}
 FASTA_EXTS = {".fa", ".fasta", ".fna", ".fas"}
 
 
@@ -449,8 +451,11 @@ class GeneCodeStore:
             raw_bytes = stream.read(10 * 1024 * 1024 + 1)
         if len(raw_bytes) > 10 * 1024 * 1024:
             raise ApiError("Sequence file exceeds 10 MB limit.")
-        text = raw_bytes.decode("utf-8", errors="replace")
-        doc = parse_text_to_canonical_document(text, fallback_name=resolved.stem)
+        if resolved.suffix.lower() == ".dna":
+            doc = parse_snapgene(raw_bytes, fallback_name=resolved.stem)
+        else:
+            text = raw_bytes.decode("utf-8", errors="replace")
+            doc = parse_text_to_canonical_document(text, fallback_name=resolved.stem)
         file_sha = hashlib.sha256(raw_bytes).hexdigest()
         return self.create_or_activate_document(
             doc,
@@ -809,9 +814,11 @@ class GeneCodeStore:
             if not target_raw:
                 raise ApiError("Specify a destination path inside trusted roots.")
             resolved = self._resolve_trusted_path(target_raw, must_exist=False)
-            if resolved.suffix.lower() not in SUPPORTED_SEQUENCE_EXTS:
-                raise ApiError("Use a supported sequence file extension.")
             ext = resolved.suffix.lower()
+            if ext == ".dna":
+                raise ApiError("SnapGene .dna files are read-only here. Save as .gb or export .dna from the editor.")
+            if ext not in TEXT_SEQUENCE_EXTS:
+                raise ApiError("Use a supported sequence file extension.")
             inferred_fmt = (fmt or ("fasta" if ext in FASTA_EXTS else "genbank")).strip().lower()
             if ((ext in FASTA_EXTS and inferred_fmt != "fasta")
                     or (ext in {".gb", ".gbk", ".genbank"} and inferred_fmt != "genbank")):
@@ -834,7 +841,8 @@ class GeneCodeStore:
             # Save As can reuse the original header only if it still belongs to
             # the exact record we opened. Never copy a different on-disk revision.
             source_text = original
-            if not same_file and rec.file_path and rec.file_sha256:
+            if (not same_file and rec.file_path and rec.file_sha256
+                    and Path(rec.file_path).suffix.lower() in TEXT_SEQUENCE_EXTS):
                 try:
                     source = self._resolve_trusted_path(rec.file_path, must_exist=True)
                     with source.open("rb") as stream:
