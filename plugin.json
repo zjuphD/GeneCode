@@ -2,7 +2,7 @@
   "name": "genecode",
   "displayName": "GeneCode",
   "description": "Deterministic molecular biology design engine and interactive plasmid/sequence editor side-pane MCP App.",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [
     "Open the bundled pUC19 plasmid in GeneCode, scan for EcoRI and HindIII sites, and highlight the polylinker MCS.",

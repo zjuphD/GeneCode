@@ -18,8 +18,21 @@ Codex、DeepSeek Harness 和 WorkBuddy 均使用[统一安装包](install.md#win
 
 - 按 Win + R，输入 `shell:startup`，查找 `GeneCode for WorkBuddy`。也可在「设置 → 应用 → 启动」核对是否已禁用。参见[微软的启动应用说明](https://support.microsoft.com/en-us/windows/experience/startup-boot/configure-startup-applications-in-windows)。
 - 需要关闭时，可删除上述快捷方式或用 `py -3 -I -X utf8 install.py --client workbuddy --install --no-autostart`。保留手动启动能力。再次安装时省略 `--no-autostart` 即可恢复快捷方式。若在系统设置里禁用过，需要在那里重新启用。
-- 如果 Windows 策略禁止自启，或需排查连接问题，手动恢复入口为 `%USERPROFILE%\.local\share\genecode\workbuddy-windows-0.3.0\Start-WorkBuddy-GeneCode.cmd`。日志在 `%USERPROFILE%\.local\share\genecode\paired\workbuddy-service.log`。不要分享凭证和私有配置。
+- 如果 Windows 策略禁止自启，或需排查连接问题，手动恢复入口为 `%USERPROFILE%\.local\share\genecode\workbuddy-windows-0.3.1\Start-WorkBuddy-GeneCode.cmd`。日志在 `%USERPROFILE%\.local\share\genecode\paired\workbuddy-service.log`。不要分享凭证和私有配置。
 - 端口占用时不会启动第二份服务。升级时如果旧服务仍在运行，请保留原进程，新版会在下次登录后生效。撤销方式见[安装指南](install.md)。
+
+## 0.3.1 桌面验收
+
+2026 年 12 月 31 日在 Windows 11 上使用 0.3.1 安装包里的同一份 wheel 和[仓库内的 SnapGene 测试文件](../ui/tests/fixtures/snapgene-fwd-feature-circular.dna)。每个客户端使用单独命名的文件副本。旧开发版的自定义工作区和本地端口继续沿用。统一安装器另在隔离用户目录完成全新安装和 0.3.0 升级测试。
+
+| 客户端 | 聊天右栏和导入 | 草稿附件 | 另存为 GenBank 后从磁盘重读 |
+| --- | --- | --- | --- |
+| DeepSeek Harness | 从聊天顶部打开 GeneCode，在右栏项目列表打开 .dna | 第 8–25 位，输入框出现 18 bp 标签 | 1,280 bp，环状，原注释保留 |
+| WorkBuddy 5.13.2 | 新对话按相对路径打开 .dna，编辑器自动出现在右栏 | 输入框显示第 11–25 位，共 15 bp | 1,280 bp，环状，原注释保留 |
+
+验收时没有发送选区。每份副本均与输入文件逐位比较，核对环状标记、原注释的类型、名称、方向和坐标。GenBank 导出会添加标准 source 项。原始 .dna 文件的 SHA-256 保持不变。
+
+升级前请先保存工作。若旧聊天仍提示文件类型不支持，重启客户端，在新聊天中重新打开项目文件。共享工作区只保留最后一次固定的选区。在另一个客户端重新引用后，发送前请确认当前草稿使用的仍是目标选区。
 
 ## 历史 Windows 三端桌面实测
 

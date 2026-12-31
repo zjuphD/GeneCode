@@ -112,7 +112,7 @@ window.__ModuleLoader__.load({
               const dark = document.documentElement.classList.contains("dark") ||
                 document.documentElement.dataset.theme === "dark";
               send({ id, result: {
-                protocolVersion: params.protocolVersion, hostInfo: { name: "genecode-companion", version: "0.3.0" },
+                protocolVersion: params.protocolVersion, hostInfo: { name: "genecode-companion", version: "0.3.1" },
                 hostCapabilities: { serverTools: {} },
                 hostContext: { displayMode: "inline", platform: "web", theme: dark ? "dark" : "light" },
               } });

@@ -1,8 +1,8 @@
-# GeneCode MCP · 0.3.0
+# GeneCode MCP · 0.3.1
 
 **左边和 Agent 对话，右边查看、引用和编辑序列。** 选中一段，点「引用选区」，引用就会出现在支持该功能的客户端草稿里。你可以继续提问，核对修改预览，再决定是否保存。
 
-[下载统一安装包](https://github.com/zjuphD/GeneCode/releases/download/mcp-v0.3.0/GeneCode-MCP-0.3.0-install.zip) · [安装提示词](INSTALL-PROMPT.txt) · [安装与撤销](docs/install.md) · [三端实测记录](docs/windows-desktop.zh-CN.md) · [客户端说明](docs/interop.zh-CN.md) · [English](#install-with-your-agent) · [BioSeeki](https://github.com/zjuphD/BioSeeki)
+[下载统一安装包](https://github.com/zjuphD/GeneCode/releases/download/mcp-v0.3.1/GeneCode-MCP-0.3.1-install.zip) · [安装提示词](INSTALL-PROMPT.txt) · [安装与撤销](docs/install.md) · [三端实测记录](docs/windows-desktop.zh-CN.md) · [客户端说明](docs/interop.zh-CN.md) · [English](#install-with-your-agent) · [BioSeeki](https://github.com/zjuphD/BioSeeki)
 
 **界面语言**　首次打开时跟随系统。中文系统显示简体中文，其他语言默认显示英文。点击编辑器顶部的 **中 / EN** 可随时切换，也可以选择「跟随系统」。三个客户端共用一个安装包和同一台电脑上的语言偏好。
 
@@ -41,7 +41,7 @@
 
 默认项目目录是 `~/Projects/GeneCode`，多个已配置的客户端会共享同一份本地文档状态。发送对话前请核对引用，模型服务可能收到引用内容。
 
-**打开 SnapGene 文件（源码修复）**　在右栏选择「打开序列文件」，从项目列表选取 `.dna`，也可以点「从本机上传」。在 Codex 中，给出项目目录内的文件路径即可打开。原文件按只读方式导入，修改后用「另存为」保存副本。已发布的 0.3.0 尚不支持按路径读取 `.dna`，可先从本机上传，或在 SnapGene 中导出 GenBank（`.gb`）再打开。请勿直接改后缀。
+**打开 SnapGene 文件**　在右栏选择「打开序列文件」，从项目列表选取 `.dna`，也可以点「从本机上传」。在 Codex 中，给出项目目录内的文件路径即可打开。原文件按只读方式导入，修改后用「另存为」保存副本。请勿直接改后缀。升级后请从原件重新打开旧会话中读错的文件，核对长度、拓扑和注释后再保存副本。
 
 **修改与保存**　在「特征」里编辑注释，点「保存更改」更新当前文档。助手提出的修改需要先核对预览，并点「应用为新版本」。点顶部「保存」写入文件，或选「另存为」保留原件。建议用 GenBank（`.gb`）保存注释。
 
@@ -51,7 +51,7 @@ GeneCode 由 [@zjuphD](https://github.com/zjuphD) 维护，也内置于 [BioSeek
 
 GeneCode brings a sequence editor into your conversation. Open a panel, attach an explicit selection to the draft, review edits and save a copy. The native panel depends on your host. Use a local agent with permission to run commands on your machine.
 
-**Interface language** — GeneCode follows your system language by default. Chinese locales use Simplified Chinese. Other locales use English. Select **中 / EN** at the top of the editor to switch languages or choose **System default**. Codex, DeepSeek Harness and WorkBuddy share one [installer](https://github.com/zjuphD/GeneCode/releases/download/mcp-v0.3.0/GeneCode-MCP-0.3.0-install.zip) and one language preference per local user.
+**Interface language** — GeneCode follows your system language by default. Chinese locales use Simplified Chinese. Other locales use English. Select **中 / EN** at the top of the editor to switch languages or choose **System default**. Codex, DeepSeek Harness and WorkBuddy share one [installer](https://github.com/zjuphD/GeneCode/releases/download/mcp-v0.3.1/GeneCode-MCP-0.3.1-install.zip) and one language preference per local user.
 
 ### WorkBuddy demo
 
@@ -78,7 +78,7 @@ Codex Desktop and DeepSeek Harness support Windows, macOS and Linux. WorkBuddy s
 
 WorkBuddy runs an authenticated local service. The installer starts the connector and registers it at sign-in for the current user on Windows and macOS. On Windows, use `--no-autostart` with `--install` to opt out or remove the managed shortcut. Restart WorkBuddy and review the connector before trusting it. [Desktop verification notes](docs/windows-desktop.zh-CN.md)
 
-**SnapGene import in this checkout** — Open a `.dna` file from the panel's project list, upload it locally, or pass a trusted project path to `genecode_open`. Use Save As to keep the original binary intact. The published 0.3.0 installer lacks path support for `.dna`. With that build, upload locally or export a GenBank file in SnapGene first.
+**SnapGene import** — Open a `.dna` file from the panel's project list, upload it locally, or pass a trusted project path to `genecode_open`. Use Save As to keep the original binary intact. Do not rename a binary file to .gb. After upgrading, reopen previously misread files from their originals and verify length, topology and annotations before saving a copy.
 
 ## Advanced setup from source
 
@@ -201,7 +201,7 @@ Provide a strong random `GENECODE_HTTP_TOKEN` of at least 32 ASCII characters in
 (cd ui && npm ci && npm run test:ci && npm run build:mcp-app)
 .venv/bin/python scripts/check_editor_parity.py
 uv build --wheel
-python scripts/package_installer.py dist/genecode_mcp-0.3.0-py3-none-any.whl
+python scripts/package_installer.py dist/genecode_mcp-0.3.1-py3-none-any.whl
 ```
 
 macOS checks used the bundled demo. DeepSeek Harness 0.2.1-rc.5 inserted 589 bp and 31 bp references into real drafts and preserved existing text. WorkBuddy 5.13.2 used authenticated loopback HTTP for its native panel and a 13 bp reference. Codex Desktop displayed the native panel and a 327 bp draft reference with 0.2.3. The submitted reference resolved to the same version and interval.
