@@ -214,10 +214,14 @@ def main():
     run(*module, "genecode_mcp.doctor", client, version, timeout=60)
     if client == "workbuddy" and sys.platform == "win32":
         flags = ["--no-autostart"] if opt.no_autostart else []
-        run(*module, "genecode_mcp.workbuddy_windows", "--configure", project, profile, *flags)
-    else:
-        run(*module, *command, "--project", project, "--data-dir", data, "--install",
-            env={**os.environ, CLIENTS[client]: str(profile)})
+        # The Windows launcher reports whether it actually started this build.
+        # Do not follow its pending-upgrade warning with a blanket success message.
+        result = subprocess.run([*module, "genecode_mcp.workbuddy_windows", "--configure", project, profile, *flags])
+        if result.returncode:
+            raise SystemExit(result.returncode)
+        return
+    run(*module, *command, "--project", project, "--data-dir", data, "--install",
+        env={**os.environ, CLIENTS[client]: str(profile)})
     print(f"Configured {NAMES[client]}. Restart it, approve access if prompted and check the right panel in a new chat.")
 
 

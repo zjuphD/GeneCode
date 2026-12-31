@@ -1,5 +1,6 @@
 """Configure or start GeneCode's authenticated WorkBuddy service on Windows."""
 import argparse
+import http.client
 from contextlib import redirect_stderr, redirect_stdout
 import json
 from pathlib import Path
@@ -26,7 +27,7 @@ def connector(home):
         raise ValueError("Refusing a linked WorkBuddy configuration.")
     if not path.exists():
         return None
-    return json.loads(path.read_text(encoding="utf-8")).get("mcpServers", {}).get("genecode")
+    return json.loads(path.read_text(encoding="utf-8-sig")).get("mcpServers", {}).get("genecode")
 
 
 def validate(service):
@@ -80,7 +81,26 @@ def configure(project, home, *, autostart=True):
     windows_startup.set_startup(BASE, autostart)
     print(f"Manual recovery launcher: {LAUNCHER / CMD}")
     # A repeat install may encounter the already running service. Leave it alone.
-    start(existing=current is not None)
+    if start(existing=current is not None):
+        print("Configured WorkBuddy. Restart it and review the local connector.")
+
+
+def _check_existing_port(port: int) -> None:
+    # Never send credentials to an unverified listener or follow a redirect.
+    # Older GeneCode services also return 401, so this cannot prove the version.
+    conn = http.client.HTTPConnection("127.0.0.1", port, timeout=2)
+    try:
+        conn.request("GET", "/mcp")
+        if conn.getresponse().status == 401:
+            return
+    except (OSError, http.client.HTTPException):
+        pass
+    finally:
+        conn.close()
+    raise RuntimeError(
+        f"Port {port} is unavailable and the GeneCode connector did not respond as expected. "
+        "No new process started. Check the port, then sign out and back in or use the manual launcher."
+    )
 
 
 def start(*, existing=False):
@@ -96,9 +116,12 @@ def start(*, existing=False):
             sock.bind(("127.0.0.1", port))
         except OSError as exc:
             if existing:
-                print(f"Port {port} is busy. No new process started. Service not verified. "
-                      "Check the active connector in WorkBuddy.", file=sys.stderr)
-                return
+                _check_existing_port(port)
+                print(f"Port {port} is busy. No new process started. Service and version not verified. "
+                      "An older connector may still be running. Sign out of Windows and back in "
+                      "to load the installed version. If startup is disabled, run the manual launcher after sign-in.",
+                      file=sys.stderr)
+                return False
             raise RuntimeError(f"Port {port} unavailable. Check whether GeneCode is running. No new process started.") from exc
 
     args = launch_config(project, DATA, port)["ProgramArguments"]
@@ -116,6 +139,7 @@ def start(*, existing=False):
     if proc.poll() is not None:
         raise RuntimeError(f"GeneCode stopped during startup. Check {log}.")
     print(f"GeneCode listening on 127.0.0.1:{port}. Check the connector in WorkBuddy.")
+    return True
 
 
 def login():

@@ -353,13 +353,26 @@ def detect_sequence_format(raw: str) -> str:
     if re.search(r"^\s*>", raw, re.MULTILINE):
         return "fasta"
     return "plain"
-def parse_fasta_document(raw: str, fallback_name: str = "Imported Sequence") -> SequenceDocument:
+def _document_letters(raw: str, strict: bool) -> str:
+    if not strict:
+        return clean_sequence_letters(raw)
+    # File imports must preserve every position. Reject unexpected characters
+    # instead of silently shortening the sequence and shifting its annotations.
+    letters = re.sub(r"[\s0-9]", "", raw)
+    if not re.fullmatch(r"[ACGTURYSWKMBDHVN]*", letters, re.ASCII | re.IGNORECASE):
+        raise ApiError("Invalid sequence characters. Check the file format and encoding.")
+    return letters.upper()
+
+
+def parse_fasta_document(raw: str, fallback_name: str = "Imported Sequence", *, strict: bool = False) -> SequenceDocument:
     header = ""
     chunks: list[str] = []
     in_first_record = False
     for raw_line in raw.splitlines():
         line = raw_line.strip()
         if not line:
+            continue
+        if strict and line.startswith(";"):
             continue
         if line.startswith(">"):
             if in_first_record:
@@ -369,7 +382,7 @@ def parse_fasta_document(raw: str, fallback_name: str = "Imported Sequence") -> 
             continue
         if in_first_record:
             chunks.append(line)
-    sequence = clean_sequence_letters("".join(chunks))
+    sequence = _document_letters("".join(chunks), strict)
     if not sequence:
         raise ApiError("FASTA 文件里没有解析到有效 DNA 序列。")
     header = header or fallback_name
@@ -398,7 +411,7 @@ def parse_genbank_header_value(lines: list[str], key: str) -> str:
                 continue
             break
     return value
-def parse_genbank_document(raw: str, fallback_name: str = "Imported Sequence") -> SequenceDocument:
+def parse_genbank_document(raw: str, fallback_name: str = "Imported Sequence", *, strict: bool = False) -> SequenceDocument:
     lines = raw.splitlines()
     locus_name = fallback_name
     topology = "linear"
@@ -501,11 +514,15 @@ def parse_genbank_document(raw: str, fallback_name: str = "Imported Sequence") -
             continue
 
         if in_origin:
-            sequence_parts.append(clean_sequence_letters(line))
+            sequence_parts.append(_document_letters(line, strict))
 
     sequence = "".join(sequence_parts)
     if not sequence:
         raise ApiError("GenBank 文件里没有解析到 ORIGIN 序列。")
+    if strict:
+        declared = re.search(r"^LOCUS\s+\S+\s+([0-9]+)\s+bp\b", raw, re.MULTILINE | re.IGNORECASE)
+        if declared and declared[1].lstrip("0") != str(len(sequence)):
+            raise ApiError("GenBank LOCUS length does not match ORIGIN. Check the original file.")
 
     return SequenceDocument(
         name=normalize_sequence_name(accession or version or locus_name or fallback_name),
@@ -521,8 +538,8 @@ def parse_genbank_document(raw: str, fallback_name: str = "Imported Sequence") -
         date=date,
         features=features,
     )
-def parse_plain_sequence_document(raw: str, fallback_name: str = "Imported Sequence") -> SequenceDocument:
-    sequence = clean_sequence_letters(raw)
+def parse_plain_sequence_document(raw: str, fallback_name: str = "Imported Sequence", *, strict: bool = False) -> SequenceDocument:
+    sequence = _document_letters(raw, strict)
     if not sequence:
         raise ApiError("没有识别到有效 DNA 序列，请粘贴 plain / FASTA / GenBank 内容。")
     return SequenceDocument(
@@ -532,13 +549,14 @@ def parse_plain_sequence_document(raw: str, fallback_name: str = "Imported Seque
         description=fallback_name,
         features=[],
     )
-def parse_sequence_document(raw: str, fallback_name: str = "Imported Sequence") -> SequenceDocument:
+def parse_sequence_document(raw: str, fallback_name: str = "Imported Sequence", *, strict: bool = False) -> SequenceDocument:
+    raw = raw.removeprefix("\ufeff")
     format_name = detect_sequence_format(raw)
     if format_name == "genbank":
-        return parse_genbank_document(raw, fallback_name=fallback_name)
+        return parse_genbank_document(raw, fallback_name=fallback_name, strict=strict)
     if format_name == "fasta":
-        return parse_fasta_document(raw, fallback_name=fallback_name)
-    return parse_plain_sequence_document(raw, fallback_name=fallback_name)
+        return parse_fasta_document(raw, fallback_name=fallback_name, strict=strict)
+    return parse_plain_sequence_document(raw, fallback_name=fallback_name, strict=strict)
 def sequence_document_to_dict(document: SequenceDocument | None) -> dict[str, Any] | None:
     if document is None:
         return None
@@ -5954,7 +5972,10 @@ def design_rt_batch_response(payload: dict[str, Any]) -> dict[str, Any]:
 def sequence_document_from_payload(payload: dict[str, Any]) -> SequenceDocument:
     if not isinstance(payload, dict):
         raise ApiError("缺少可导出的序列对象。")
-    sequence = sanitize_sequence(payload.get("sequence") or "")
+    raw = payload.get("sequence") or ""
+    # Canonical documents already contain letters only. The legacy free-text
+    # sanitizer drops ambiguity codes and must not be used on that path.
+    sequence = raw if re.fullmatch(r"[ACGTURYSWKMBDHVN]+", raw) else sanitize_sequence(raw)
     if not sequence:
         raise ApiError("序列对象里没有有效的 DNA 内容。")
     feature_items = []

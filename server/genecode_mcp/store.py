@@ -1,6 +1,7 @@
 """Canonical document store, version history, pending patch ledger, and trusted-root filesystem I/O."""
 from __future__ import annotations
 
+import codecs
 import copy
 import hashlib
 import os
@@ -13,7 +14,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from .bio import export_sequence_response, parse_location_spans, parse_sequence_document
+from .bio import detect_sequence_format, export_sequence_response, parse_location_spans, parse_sequence_document
 from .config import DATA_DIR
 from .run_journal import RunJournal
 from .schemas import ApiError
@@ -30,9 +31,28 @@ from .verify import (
 )
 from .workspace import SharedWorkspace
 
-TEXT_SEQUENCE_EXTS = {".gb", ".gbk", ".genbank", ".fasta", ".fa", ".fna", ".fas", ".seq", ".txt"}
-SUPPORTED_SEQUENCE_EXTS = TEXT_SEQUENCE_EXTS | {".dna"}
 FASTA_EXTS = {".fa", ".fasta", ".fna", ".fas"}
+GENBANK_EXTS = {".gb", ".gbk", ".genbank"}
+TEXT_SEQUENCE_EXTS = GENBANK_EXTS | FASTA_EXTS | {".seq", ".txt"}
+SUPPORTED_SEQUENCE_EXTS = TEXT_SEQUENCE_EXTS | {".dna"}
+
+
+def _sequence_file_text(data: bytes, suffix: str) -> str:
+    if data.startswith(b"\x09\x00\x00\x00\x0eSnapGene"):
+        raise ApiError("This is a SnapGene binary. Open the original .dna file or export GenBank in SnapGene.")
+    if b"\x00" in data:
+        raise ApiError("Expected a UTF-8 sequence file, not binary data.")
+    try:
+        text = data.decode("utf-8-sig")
+    except UnicodeDecodeError as exc:
+        raise ApiError("Cannot read this sequence file as UTF-8. Export a UTF-8 copy.") from exc
+    if suffix in GENBANK_EXTS and detect_sequence_format(text) != "genbank":
+        raise ApiError("Expected a GenBank file containing LOCUS and ORIGIN. Check the original file.")
+    if suffix in FASTA_EXTS:
+        header = next((line for line in map(str.strip, text.splitlines()) if line and not line.startswith(";")), "")
+        if not header.startswith(">"):
+            raise ApiError("Expected a FASTA file with a > header.")
+    return text
 
 
 def _display_name(qualifiers: dict[str, list[str]], fallback: str) -> str:
@@ -102,7 +122,7 @@ def _parse_bio_features_to_canonical(bio_doc: BioSequenceDocument) -> list[dict[
 
 
 def parse_text_to_canonical_document(raw_text: str, fallback_name: str = "Untitled") -> dict[str, Any]:
-    bio_doc = parse_sequence_document(raw_text, fallback_name=fallback_name)
+    bio_doc = parse_sequence_document(raw_text, fallback_name=fallback_name, strict=True)
     return canonical_document_dict(
         {
             "name": bio_doc.name or fallback_name,
@@ -454,7 +474,7 @@ class GeneCodeStore:
         if resolved.suffix.lower() == ".dna":
             doc = parse_snapgene(raw_bytes, fallback_name=resolved.stem)
         else:
-            text = raw_bytes.decode("utf-8", errors="replace")
+            text = _sequence_file_text(raw_bytes, resolved.suffix.lower())
             doc = parse_text_to_canonical_document(text, fallback_name=resolved.stem)
         file_sha = hashlib.sha256(raw_bytes).hexdigest()
         return self.create_or_activate_document(
@@ -821,20 +841,30 @@ class GeneCodeStore:
                 raise ApiError("Use a supported sequence file extension.")
             inferred_fmt = (fmt or ("fasta" if ext in FASTA_EXTS else "genbank")).strip().lower()
             if ((ext in FASTA_EXTS and inferred_fmt != "fasta")
-                    or (ext in {".gb", ".gbk", ".genbank"} and inferred_fmt != "genbank")):
+                    or (ext in GENBANK_EXTS and inferred_fmt != "genbank")):
                 raise ApiError("Save format and file extension must match.")
             if inferred_fmt == "fasta" and rec.document["features"] and not allow_lossy:
                 raise ApiError("FASTA export drops annotations. Export as .gb or pass allowLossy=true.")
             original = None
+            keep_bom = False
             same_file = bool(rec.file_path and Path(rec.file_path).resolve() == resolved)
             if resolved.exists():
                 if same_file:
                     previous = resolved.read_bytes()
                     if not rec.file_sha256 or hashlib.sha256(previous).hexdigest() != rec.file_sha256:
                         raise ApiError("File changed on disk. Reopen it or save under a different name.")
-                    original = previous.decode("utf-8", errors="replace")
-                    if len(re.findall(r"^(?:>|LOCUS\s)", original, re.MULTILINE)) > 1:
+                    original = _sequence_file_text(previous, ext)
+                    keep_bom = previous.startswith(codecs.BOM_UTF8)
+                    if len(re.findall(r"^[ \t]*(?:>|LOCUS\s)", original, re.MULTILINE)) > 1:
                         raise ApiError("原文件含多条记录。请将当前记录另存为新文件，保留原文件。")
+                    # An older build may have imported a different sequence from
+                    # these exact bytes. The file digest alone won't catch that.
+                    # Only compare complete histories (older entries can expire).
+                    if rec.versions and rec.versions[0].source == "file":
+                        on_disk = parse_sequence_document(original, strict=True).sequence
+                        if not any(v.document["sequence"] == on_disk for v in rec.versions):
+                            raise ApiError("The saved session does not match the original sequence. "
+                                           "Reopen the file or save to a different name.")
                 elif self.workspace or not overwrite:
                     raise ApiError(f"File already exists: {resolved}. Choose a new filename.")
 
@@ -848,15 +878,15 @@ class GeneCodeStore:
                     with source.open("rb") as stream:
                         previous = stream.read(10 * 1024 * 1024 + 1)
                     if hashlib.sha256(previous).hexdigest() == rec.file_sha256:
-                        source_text = previous.decode("utf-8", errors="replace")
+                        source_text = _sequence_file_text(previous, source.suffix.lower())
                 except (ApiError, OSError):
                     pass  # Moving/removing the source should not prevent Save As.
             exported = export_canonical_document(rec.document, fmt=inferred_fmt)
             content = exported.get("content") or ""
-            if source_text is not None and len(re.findall(r"^(?:>|LOCUS\s)", source_text, re.MULTILINE)) <= 1:
+            if source_text is not None and len(re.findall(r"^[ \t]*(?:>|LOCUS\s)", source_text, re.MULTILINE)) <= 1:
                 content = _preserve_file_metadata(source_text, content, inferred_fmt, rec.document)
             _check_saved_record(rec.document, content, inferred_fmt)
-            raw_bytes = content.encode("utf-8")
+            raw_bytes = content.encode("utf-8-sig" if keep_bom else "utf-8")
             resolved.parent.mkdir(parents=True, exist_ok=True)
             tmp = resolved.parent / f".{resolved.name}.tmp-{os.getpid()}-{uuid.uuid4().hex[:6]}"
             try:

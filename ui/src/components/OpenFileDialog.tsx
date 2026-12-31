@@ -8,6 +8,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowUp, FileText, Folder, FolderOpen, Search, Upload, X } from "lucide-react";
 import { mcpListFiles, mcpOpenFile } from "../platform/mcpAppBridge";
+import { isInsideRoot, parentDirectory, rootLabel } from "./projectDirectory";
 
 interface FileEntry {
   name: string;
@@ -73,18 +74,7 @@ export function OpenFileDialog({
     return () => window.removeEventListener("keydown", onKeyDown, true);
   }, [onClose]);
 
-  const parentDir = useMemo(() => {
-    if (!directory) return null;
-    const trimmed = directory.replace(/\/+$/, "");
-    const idx = trimmed.lastIndexOf("/");
-    if (idx <= 0) return null;
-    const parent = trimmed.slice(0, idx);
-    const allowed = trustedRoots.some((root) => {
-      const r = root.replace(/\/+$/, "");
-      return parent === r || parent.startsWith(`${r}/`);
-    });
-    return allowed ? parent : null;
-  }, [directory, trustedRoots]);
+  const parentDir = parentDirectory(directory, trustedRoots);
 
   const visibleEntries = useMemo(() => {
     const q = filter.trim().toLowerCase();
@@ -142,8 +132,8 @@ export function OpenFileDialog({
         {trustedRoots.length > 1 && (
           <div className="open-file-dialog__roots" role="group" aria-label={tr("根目录")}>
             {trustedRoots.map((root) => {
-              const label = root.split("/").filter(Boolean).pop() || root;
-              const active = directory === root || directory.startsWith(`${root.replace(/\/$/, "")}/`);
+              const label = rootLabel(root);
+              const active = isInsideRoot(directory, root);
               return (
                 <button
                   key={root}

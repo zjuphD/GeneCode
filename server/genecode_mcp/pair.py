@@ -29,11 +29,11 @@ def _codex(text: str, python: str, args: list[str]) -> str:
         raise ValueError("Existing HTTP server named genecode. Rename it before pairing a local workspace.")
     if not entry:
         text = text.rstrip() + "\n\n[mcp_servers.genecode]\n"
-    match = re.search(r"(?m)^\[mcp_servers\.genecode\][ \t]*\n", text)
+    match = re.search(r"(?m)^[ \t]*\[mcp_servers\.genecode\][ \t]*(?:#[^\n]*)?\n", text)
     if not match:
         raise ValueError("Cannot safely update the existing GeneCode TOML table.")
     rest = text[match.end() :]
-    stop = re.search(r"(?m)^\[", rest)
+    stop = re.search(r"(?m)^[ \t]*\[", rest)
     boundary = stop.start() if stop else len(rest)
     body = rest[:boundary]
     allowed = TOOLS
@@ -44,7 +44,10 @@ def _codex(text: str, python: str, args: list[str]) -> str:
         allowed = [*TOOLS, *sorted(_ALLOWED_APP_TOOLS)]
     for key, value in {"command": python, "args": args, "enabled_tools": allowed, "enabled": True}.items():
         line = f"{key} = {json.dumps(value, ensure_ascii=False)}"
-        pattern = rf"(?m)^{key}\s*=\s*" + (r"\[[^\]]*\]" if isinstance(value, list) else r"[^\n]*")
+        # A quoted Windows path may itself contain a closing bracket. Only
+        # end our array outside strings and comments, including multiline arrays.
+        array = r'''\[(?:"(?:\\.|[^"\\])*"|'[^']*'|#[^\n]*|[^\]"'#])*\]'''
+        pattern = rf"(?m)^[ \t]*{key}[ \t]*=[ \t]*" + (array if isinstance(value, list) else r"[^\n]*")
         if key in entry:
             body, count = re.subn(pattern, lambda _, replacement=line: replacement, body, count=1)
             if not count:
@@ -304,16 +307,21 @@ def install(
         if path.is_symlink():
             raise ValueError(f"Preserve symlink by configuring its target manually: {path}")
         old = path.read_text(encoding="utf-8") if path.exists() else None
-        new = transform(old or "")
+        # Keep the original BOM in the backup. Emit ordinary UTF-8 for the
+        # clients, including files previously saved by Windows PowerShell.
+        new = transform((old or "").removeprefix("\ufeff"))
         if old != new:
             changes[path] = (old, new)
     print("Project", project, "Private data", data_dir)
     for path in changes:
         print("Updating" if apply else "Would update", path)
-    if not apply or not changes:
+    if not apply:
         return None
+    # The connector may be unchanged while its project was moved or removed.
     project.mkdir(exist_ok=True, parents=True, mode=0o700)
     data_dir.mkdir(exist_ok=True, parents=True, mode=0o700)
+    if not changes:
+        return None
     backup = Path(tempfile.mkdtemp(prefix="config-backup-", dir=data_dir))
     manifest = {}
     for i, (path, (old, _)) in enumerate(changes.items()):

@@ -43,7 +43,7 @@ def select_port(home: Path, requested: int | None) -> int:
         return requested
     config = home / "mcp.json"
     if config.is_file() and not config.is_symlink():
-        service = json.loads(config.read_text(encoding="utf-8")).get("mcpServers", {}).get("genecode", {})
+        service = json.loads(config.read_text(encoding="utf-8-sig")).get("mcpServers", {}).get("genecode", {})
         if isinstance(service, dict) and service.get("genecodeManaged") is True:
             match = re.fullmatch(r"http://127\.0\.0\.1:([0-9]+)/mcp", str(service.get("url")))
             if match:
